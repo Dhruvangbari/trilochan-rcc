@@ -12,6 +12,11 @@ import {
 
 export async function generateStaticParams() {
   const products = await getProducts();
+  if (products.length === 0) {
+    // Next.js 16 Cache Components requires at least one param during build
+    // (e.g., when Supabase is connected before initial catalog rows are seeded).
+    return [{ slug: "decorative-floral-woven-rcc-compound-wall" }];
+  }
   return products.map((product) => ({ slug: product.slug }));
 }
 
