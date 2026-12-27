@@ -1,0 +1,262 @@
+# Learning Guide — Trilochan RCC Full-Stack Architecture
+
+Welcome! This guide explains how the **Trilochan RCC** website is engineered, written specifically for a Computer Science engineering student learning full-stack web development.
+
+Every major module follows the same 9-part mentorship structure.
+
+---
+
+## Module 1: Next.js App Router, Layouts & Route Groups
+
+1. **What is being built?** The page routing skeleton (`app/(marketing)/`, `app/admin/`, `app/api/`).
+2. **Why is it required?** Public pages need a shared navbar, footer, and floating WhatsApp button, while the admin dashboard needs a completely different sidebar layout without affecting public URLs.
+3. **Which files are created or modified?**
+   - `app/layout.tsx`, `app/(marketing)/layout.tsx`, `app/admin/(dashboard)/layout.tsx`, `app/admin/login/page.tsx`
+   - Public pages: `app/(marketing)/page.tsx`, `products/page.tsx`, `products/[slug]/page.tsx`, `about/page.tsx`, `gallery/page.tsx`, `contact/page.tsx`
+4. **How does the code work?** Folders wrapped in parentheses like `(marketing)` or `(dashboard)` are **Route Groups** — they organize layouts without adding `/marketing` or `/dashboard` to the URL. Brackets like `[slug]` create **dynamic routes** so one template serves every product from the database.
+5. **How does the frontend communicate with the backend?** Most pages are **React Server Components (RSC)** by default, which fetch data directly on the server before sending HTML to the browser — reducing JavaScript shipped to mobile users.
+6. **How does data flow?** Browser requests `/products/sample-fluted-concrete-planter` → Next.js calls `getProductBySlug(slug)` on the server → passes typed `Product` props into `<ProductDetailClient />` → browser renders interactive zoom & variants.
+7. **Programming concepts used:** File-based routing, Server vs Client Components, dynamic segments, `Suspense` streaming boundaries (required with Next.js 16 `cacheComponents: true`).
+8. **How can I test it?** Visit `/`, `/products`, `/products/sample-fluted-concrete-planter`, `/about`, `/gallery`, `/contact`, and `/does-not-exist` (custom 404).
+9. **Common mistakes to avoid:**
+   - Adding `"use client"` at the top of page files unnecessarily (increases bundle size and prevents direct server DB access).
+   - Keeping both `app/page.tsx` and `app/(marketing)/page.tsx` (both map to `/` and conflict).
+   - Forgetting to wrap `searchParams` / `cookies()` reads in `<Suspense>` when `cacheComponents: true` is enabled.
+
+---
+
+## Module 2: Design Tokens, Typography & Motion
+
+1. **What is being built?** A custom industrial-luxury visual system using Charcoal (`#17191C`), Concrete White (`#F4F2ED`), Terracotta Orange (`#C64B2B`), and Industrial Grey (`#777B80`).
+2. **Why is it required?** Centralizing colors, fonts, and spacing prevents random hex values from scattering across components and makes contrast accessibility maintainable.
+3. **Files:** `styles/tokens.css`, `app/globals.css`, `app/layout.tsx`, `components/ui/MotionPrimitives.tsx`, `components/ui/ArchitecturalCursor.tsx`.
+4. **How does it work?** CSS custom properties in `:root` define raw palette values and semantic aliases (`--canvas`, `--ink`, `--accent`). Tailwind CSS v4's `@theme inline` maps them to utility classes (`bg-canvas`, `text-ink`, `bg-accent-accessible`). Google Fonts (`Inter`, `Space Grotesk`, `IBM Plex Mono`, `Noto Sans Devanagari`) are self-hosted via `next/font/google`.
+5. **Frontend/Backend:** Pure styling & client-side `motion/react` animations wrapped in `<MotionConfig reducedMotion="user">`.
+6. **Data flow:** OS `prefers-reduced-motion` preference → React `MotionConfig` + CSS `@media (prefers-reduced-motion: reduce)` → disables or simplifies animations automatically.
+7. **Concepts used:** Design tokens, semantic CSS naming, WCAG color contrast (notice `#AE3F22` is used on small text/buttons for > 5:1 contrast), progressive enhancement, Devanagari font fallback stacks.
+8. **How to test?** Resize viewport across desktop/tablet/mobile; enable "Reduce Motion" in OS accessibility settings and verify transitions settle cleanly.
+9. **Common mistakes to avoid:**
+   - Writing unlayered CSS resets (`* { margin: 0 }`) in Tailwind v4 — always wrap resets in `@layer base`.
+   - Using low-contrast orange text directly on pale backgrounds.
+
+---
+
+## Module 3: Multilingual Architecture (EN / MR / HI)
+
+1. **What is being built?** A language switcher supporting English, Marathi (मराठी), and Hindi (हिन्दी) with persistence across visits.
+2. **Why is it required?** Customers in Boisar East and Palghar communicate comfortably in Marathi, Hindi, and English.
+3. **Files:** `locales/en.ts`, `locales/mr.ts`, `locales/hi.ts`, `locales/index.ts`, `hooks/useLanguage.tsx`, `components/ui/LanguageSwitcher.tsx`, `lib/utils/format.ts` (`pickLocalized`).
+4. **How does it work?** `en.ts` defines the TypeScript `Dictionary` type. Both `mr.ts` and `hi.ts` implement that exact shape, so TypeScript flags missing translation keys at compile time. Database records store optional `_mr` and `_hi` columns resolved via `pickLocalized(locale, en, mr, hi)`.
+5. **Frontend/Backend:** The selected locale is stored in both `localStorage` and a browser cookie (`trilochan_lang`), and updates `<html lang="...">`.
+6. **Data flow:** User clicks `मराठी` → `setLocale("mr")` updates React Context → all subscribed components re-render immediately in Marathi → saved to `localStorage` + cookie for the next visit.
+7. **Concepts used:** React Context API, `useMemo`/`useCallback`, TypeScript structural typing, graceful fallback chains (`mr → en`).
+8. **How to test?** Click EN / मराठी / हिन्दी in the navbar, verify headings/buttons/Marathi tagline/Devanagari rendering, then refresh the page.
+9. **Common mistakes to avoid:**
+   - Reading `localStorage` directly inside `useState(() => ...)` during SSR (causes React hydration mismatch errors). Always sync after mount inside `useEffect`.
+
+---
+
+## Module 4: Repository Pattern, Supabase Schema & Local Demo Mode
+
+1. **What is being built?** A dual-mode data layer supporting live **Supabase PostgreSQL** and a clearly marked **Local Demo Store** (`.data/demo-store.json`).
+2. **Why is it required?** It keeps UI components completely decoupled from SQL queries and lets you run, inspect, and test the entire app locally even before Supabase credentials are connected.
+3. **Files:** `types/database.ts`, `supabase/migrations/0001_initial_schema.sql`, `supabase/seed.sql`, `lib/supabase/*`, `services/demo-seed.ts`, `services/demo-store.ts`, `services/data-service.ts`.
+4. **How does it work?** Every page and Server Action calls functions like `getProducts()` or `saveCategory()` inside `services/data-service.ts`. That module checks `isSupabaseConfigured()` and routes the call to Supabase or `.data/demo-store.json`.
+5. **Frontend/Backend:** Database queries run only on the server; Row Level Security (RLS) in PostgreSQL provides a second layer of protection so anonymous visitors can never read customer `enquiries` or modify `products`.
+6. **Data flow:** UI Form → Server Action / API Route → Zod validation → `requireAdminSession()` → `services/data-service.ts` → Supabase PostgreSQL (or `.data/demo-store.json`) → `revalidatePath()`.
+7. **Concepts used:** Repository/Adapter pattern, relational modeling (1-to-many `products → product_images` & `product_variants`), foreign keys (`on delete cascade` vs `on delete set null`), indexes, triggers (`updated_at`), UUID primary keys, RLS policies, `SECURITY DEFINER` helper `is_admin()` to avoid recursive policy queries.
+8. **How to test?** Without `.env.local`, add/edit a product or submit an enquiry — verify `.data/demo-store.json` updates and persists across refreshes. With Supabase configured, run the SQL migration and verify queries via the Supabase Dashboard.
+9. **Common mistakes to avoid:**
+   - Putting `SUPABASE_SERVICE_ROLE_KEY` in any `NEXT_PUBLIC_` variable or Client Component (it bypasses all RLS!).
+   - Calling `getSession()` instead of `getUser()` on the server (`getUser()` verifies the JWT signature with Supabase Auth).
+
+---
+
+## Module 5: Enquiry Form, Security & WhatsApp Integration
+
+1. **What is being built?** A validated customer enquiry pipeline, rate limiting, spam protection, CSV export, safe image uploads, and URL-encoded WhatsApp links.
+2. **Why is it required?** Public forms are common targets for spam, malformed data, XSS, and CSV formula attacks.
+3. **Files:** `lib/validation/schemas.ts`, `lib/security/index.ts`, `lib/whatsapp/index.ts`, `features/enquiries/EnquiryForm.tsx`, `app/api/enquiries/route.ts`, `app/api/admin/enquiries/export/route.ts`, `app/api/admin/upload/route.ts`.
+4. **How does it work?**
+   - **Client validation:** React Hook Form + Zod (`zodResolver`) gives instant feedback.
+   - **Server validation:** `POST /api/enquiries` re-validates with the exact same `enquirySchema` (never trust client validation alone!), checks the hidden `website` honeypot field, and applies a sliding-window rate limiter (6 requests per 10 min per IP).
+   - **File upload defense:** Checks file size (≤ 5 MB), declared MIME type, AND reads the actual file header **magic bytes** so a renamed `.exe` or `.svg` pretending to be `.png` is rejected.
+   - **CSV export defense:** `sanitizeCsvCell()` prefixes cells starting with `=`, `+`, `-`, `@` with a single quote so Excel cannot execute injected formulas.
+   - **WhatsApp:** `encodeURIComponent()` safely encodes spaces, newlines, and Unicode (Marathi/Hindi/English).
+5. **Concepts used:** Defence-in-depth, shared schema validation, HTTP 429 rate limiting, magic-byte inspection, CSV injection prevention, URL encoding.
+6. **How to test?** Run `npm test` to execute automated unit tests covering every helper; submit the form with invalid phone numbers, then valid info, and check `/admin/enquiries`.
+7. **Common mistakes to avoid:**
+   - Validating forms only in the browser.
+   - Returning raw PostgreSQL/stack-trace errors to public users.
+   - Trusting `file.name` extensions without verifying binary magic bytes.
+
+---
+
+## Module 6: Admin Dashboard & Authentication (Next.js 16 `proxy.ts`)
+
+1. **What is being built?** A protected owner portal at `/admin` with login at `/admin/login`.
+2. **Why is it required?** The business owner must manage products, categories, gallery, enquiries, contact details, and SEO metadata without touching source code.
+3. **Files:** `proxy.ts`, `services/auth-service.ts`, `features/admin/actions.ts`, `features/admin/AdminLoginClient.tsx`, `features/admin/AdminShell.tsx`, `app/admin/**`.
+4. **How does it work?**
+   - Next.js 16 replaced `middleware.ts` with `proxy.ts`. Our `proxy.ts` refreshes Supabase session cookies.
+   - Every `/admin/(dashboard)` Server Component AND every Server Action/API route calls `requireAdminSession()` — never relying solely on `proxy.ts`.
+   - When Supabase is NOT configured, production builds **lock `/admin/login` completely**; only local `next dev` shows a clearly labeled *"Open Local Demo Sandbox (Dev Only)"* button with zero hardcoded passwords.
+5. **Concepts used:** RBAC (`admin` vs `viewer` in `profiles`), HttpOnly cookies, Server Actions (`"use server"`), cache invalidation (`revalidatePath`).
+6. **How to test?** Visit `/admin` without logging in — confirm redirect to `/admin/login`. Enter Local Demo Sandbox in dev, create a category/product, and verify it appears live on `/products`.
+7. **Common mistakes to avoid:**
+   - Hardcoding an admin password in code or Git.
+   - Allowing public sign-up on an admin portal.
+   - Hiding admin UI buttons on the client without enforcing authorization on the server.
+
+---
+
+## Module 7: Technical & Local SEO
+
+1. **What is being built?** Metadata, canonical URLs, `sitemap.xml`, `robots.txt`, dynamic Open Graph card (`opengraph-image.tsx`), and Schema.org JSON-LD (`LocalBusiness` + conditional `Product`).
+2. **Why is it required?** Helps local homeowners, contractors, and builders searching for cement/RCC products in Boisar and Palghar discover Trilochan RCC accurately.
+3. **Files:** `config/seo.ts`, `lib/seo/json-ld.ts`, `app/sitemap.ts`, `app/robots.ts`, `app/opengraph-image.tsx`, `app/layout.tsx`, `app/(marketing)/products/[slug]/page.tsx`.
+4. **How does it work?**
+   - `robots.ts` blocks crawlers from `/admin` and `/api/admin/`.
+   - `sitemap.ts` automatically lists static routes plus every published product slug.
+   - `LocalBusiness` JSON-LD includes only verified details (name, phone, Boisar East address, map URL). **Zero fake star ratings or fake geo coordinates.**
+5. **How to test?** Visit `/sitemap.xml`, `/robots.txt`, and `/opengraph-image`, and inspect `<head>` meta tags & `<script type="application/ld+json">` in View Page Source.
+6. **Common mistakes to avoid:** Keyword stuffing, adding fake review stars in JSON-LD, or indexing `/admin`.
+
+---
+
+## Module 8 (Phase 3): Complete Responsive Web Design & Real Photography Pipeline
+
+This module explains how **Trilochan RCC** adapts seamlessly from a `320px` smartphone to a `2560px` ultrawide monitor using **one responsive codebase**.
+
+### 1. Responsive Web Design (Mobile-First)
+- **What:** Designing layouts so they reflow naturally for phones, tablets, laptops, desktops, and ultrawide screens instead of building separate mobile websites.
+- **How in our code:** Base CSS classes target small phones first (`grid-cols-1`, stacked buttons `w-full`), then larger screen overrides enhance the layout (`sm:w-auto`, `lg:grid-cols-3`, `2xl:grid-cols-4`).
+- **Files:** `components/sections/HomeExperience.tsx`, `features/products/ProductCatalogClient.tsx`, `features/products/ProductCard.tsx`.
+
+### 2. Browser Viewport & Safe Areas
+- **What:** The visible window area inside the browser (for example `390 × 844` on modern phones). Without the viewport meta tag, phones zoom out to imitate a desktop monitor.
+- **How in our code:** In `app/layout.tsx`, `export const viewport` sets `width: "device-width"`, `initialScale: 1`, and `viewportFit: "cover"`. In `app/globals.css`, `.pb-safe` and `.pt-safe` use `env(safe-area-inset-bottom)` / `env(safe-area-inset-top)` so sticky bars never hide behind iPhone notches or gesture bars.
+- **Mobile Bottom Bar clearance:** `app/(marketing)/layout.tsx` wraps `<SiteFooter />` in `pb-16 md:pb-0` so the fixed `<MobileActionBar />` (`components/layout/MobileActionBar.tsx`) never covers footer links or buttons.
+
+### 3. CSS Media Queries & Tailwind CSS Breakpoints
+- **What:** Media queries apply styles conditionally when screen width, orientation, or pointer capabilities match a rule.
+- **Tailwind Breakpoints used in this project:**
+  - Default (`< 640px`): Android/iPhone portrait (1-col or compact 2-col via `min-[420px]:grid-cols-2`)
+  - `sm:` (`>= 640px`): Large phones & small landscape
+  - `md:` (`>= 768px`): Tablets portrait (iPad / Android tablets)
+  - `lg:` (`>= 1024px`): Tablets landscape & laptops (desktop navbar + sticky product filter sidebar!)
+  - `xl:` (`>= 1280px`): Standard desktop PCs
+  - `2xl:` (`>= 1536px`): Wide & ultrawide monitors (4-column product grid inside `max-w-[96rem]` container)
+- **Non-width media queries in our code:**
+  - `app/globals.css`: `@media (min-width: 640px)` keeps form inputs at `16px` on phones (preventing iOS Safari auto-zoom!) and scales them to `14px` on larger screens.
+  - `app/globals.css`: `@media (prefers-reduced-motion: reduce)` respects OS motion sensitivity settings.
+
+### 4. CSS Grid vs Flexbox
+- **CSS Grid (2D — rows AND columns):** Best for page layouts, card catalogues, and mosaics.
+  - *Example:* `features/products/ProductCatalogClient.tsx` uses `grid grid-cols-1 gap-5 min-[420px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4`.
+  - *Example:* `components/sections/HomeExperience.tsx` hero uses `lg:grid-cols-12` (6 cols typography, 6 cols real product photo mosaic).
+- **Flexbox (1D — single row OR column):** Best for navbars, action buttons, and keeping card footers aligned at the bottom.
+  - *Example:* `features/products/ProductCard.tsx` uses `flex h-full flex-col justify-between` so every card's WhatsApp/Add Quote buttons align horizontally even when titles wrap to two lines.
+
+### 5. Fluid Typography (`clamp()`)
+- **What:** Font size scales smoothly between a minimum and maximum value instead of jumping abruptly at breakpoints.
+- **How in our code:** In `app/globals.css`:
+  ```css
+  .text-hero-fluid {
+    font-size: clamp(2rem, 1.25rem + 3.2vw, 4.75rem);
+    line-height: 1.04;
+  }
+  ```
+  On a `320px` phone it stays crisp (`~2rem / 32px`), while on a `2560px` ultrawide it grows gracefully to `4.75rem / 76px`.
+
+### 6. Responsive Images, Optimization & Lazy Loading
+- **What:** Shipping a 4 MB raw camera JPEG to a mobile user destroys loading speed and data usage.
+- **Pipeline in this project:**
+  1. All 19 original `.jpg.jpeg` photos are preserved untouched in `assets/originals/`.
+  2. Optimized WebP website copies (max 1400px long side, **6.51 MB total vs 47.60 MB raw — 86% smaller!**) live in `public/images/products/` with descriptive SEO filenames.
+  3. Third-party branded/attributed items (Facebook screenshot `"Ajit Gautam"`, `"PROFILE SOLUTION"` logo wall, `"ANG / HD / SEWER"` cover) are held untouched in `assets/originals/flagged-for-review/` and surfaced in `/admin/gallery` for owner verification.
+  4. `<SafeImage />` (`components/ui/SafeImage.tsx`) wraps Next.js `<Image />` with `fill`, explicit `aspect-[4/3]` containers (preventing **Cumulative Layout Shift / CLS**!), accurate `sizes="..."` attributes (so phones download small variants while ultrawide displays stay sharp), `priority` for above-the-fold hero shots, and `loading="lazy"` for below-the-fold images.
+
+### 7. Touch vs Mouse Interactions
+- **Touch targets:** Interactive controls use `min-h-11` (`44px+`) so thumbs tap accurately on phones and tablets.
+- **Custom desktop cursor:** `components/ui/ArchitecturalCursor.tsx` checks `window.matchMedia("(pointer: fine) and (hover: hover)")` so it **never** activates on touchscreens or tablets without a hovering mouse.
+- **Hover effects:** Product card scale transitions are scoped with `md:group-hover:scale-105` so touchscreens never get stuck in hover states.
+- **Bulk Quote Drawer & Confirm Dialog:** Replacing `window.confirm()` with `<ConfirmDialog />` (`components/ui/ConfirmDialog.tsx`) and providing a slide-over `<QuoteBagDrawer />` (`features/quote-bag/QuoteBagDrawer.tsx`) gives touch-friendly mobile workflows for both customers and the business owner.
+
+### 8. Common Mistakes to Avoid
+- Hardcoding fixed pixel widths like `w-[1200px]` (causes horizontal scrolling on phones).
+- Using form inputs smaller than `16px` on mobile (triggers forced browser zoom).
+- Putting `loading="lazy"` on the main hero image (hurts Largest Contentful Paint / LCP).
+- Letting sticky bottom bars overlap the last button or footer link.
+- Using raw `<img>` tags without aspect ratios (causes page content to jump as images load).
+
+---
+
+## Module 9 (Phase 4): Simplified UI/UX & Smart Business Features
+
+This phase turns the site into a simple, practical, customer-friendly platform usable by visitors of all ages — with zero paid AI APIs and zero invented product claims.
+
+### New Smart Features & Responsible Files
+| Feature | Key Files | Frontend ↔ Backend / Data Flow |
+| --- | --- | --- |
+| **Simplified Clean White / Light-Grey / Terracotta UI** | `styles/tokens.css`, `app/globals.css`, `components/layout/SiteHeader.tsx`, `components/layout/MobileActionBar.tsx`, `components/sections/HomeExperience.tsx` | Pure CSS variables + Server Component shell; subtle transitions only, removing decorative cursor/heavy animations. |
+| **Quotation Basket, Favourites, Compare & Recently Viewed** | `hooks/useQuoteBag.tsx`, `features/quote-bag/QuoteBagDrawer.tsx`, `features/products/ProductCard.tsx`, `features/products/ProductCatalogClient.tsx`, `features/products/ProductDetailClient.tsx` | Stored privately in browser `localStorage` — **no customer login needed**. Combined enquiries open directly in WhatsApp (`wa.me/919503920884?text=...`) or prefill `/contact`. |
+| **RCC Compound Wall Estimator** | `features/estimator/WallEstimator.tsx`, `app/(marketing)/estimator/page.tsx`, `app/admin/(dashboard)/estimator/page.tsx`, `features/estimator/AdminEstimatorSettingsManager.tsx` | Reads optional verified panel width/rate from `estimator_settings` (Supabase or `.data/demo-store.json`). Calculates net length `(total − gate)` and `Math.ceil(netFeet / widthFeet)` client-side. Clearly disclaims it is NOT a structural design tool. |
+| **Bulk Order Enquiry** | `features/enquiries/BulkOrderForm.tsx`, `app/(marketing)/bulk-order/page.tsx`, `app/(marketing)/api/enquiries/route.ts`, `app/admin/(dashboard)/bulk-orders/page.tsx` | Zod-validated `POST /api/enquiries` with `enquiry_type: "bulk"` + honeypot + rate limiting → stored in `public.enquiries` (RLS: admin read only). |
+| **Rule-Based Product Helper** | `features/products/ProductAssistant.tsx` | Pure client-side decision tree mapping customer intent (`Compound Wall`, `Garden Decoration`, etc.) directly to real database product slugs — zero external AI cost or hallucinated specs. |
+| **Contact Quick Tools & vCard** | `components/ui/ContactQuickTools.tsx`, `app/api/contact/vcard/route.ts` | Copy phone number, Web Share API, and `GET /api/contact/vcard` returning RFC-standard `text/vcard` (`.vcf`) built dynamically from `site_settings`. |
+| **Printable & Downloadable Catalogue** | `app/(marketing)/catalogue/page.tsx`, `features/catalogue/PrintableCatalogueClient.tsx`, `app/globals.css` (`@media print`) | Dynamic Server Component pulling latest products/photos. Supports Full Catalogue or Selected Products (`?items=slug1,slug2`) using browser **Save as PDF / Print**. |
+| **FAQ & 4-Step Ordering Guide** | `components/ui/FaqAccordion.tsx`, `locales/en.ts`, `locales/mr.ts`, `locales/hi.ts` | Translated across English, Marathi, and Hindi without promising unconfirmed delivery, installation, or customization. |
+| **Admin Bulk Actions, Private Notes & First-Party Analytics** | `features/products/AdminProductsManager.tsx`, `features/enquiries/AdminEnquiriesManager.tsx`, `app/api/analytics/route.ts`, `components/ui/AnalyticsPing.tsx`, `app/admin/(dashboard)/page.tsx` | Server Actions guarded by `requireAdminSession()`. Anonymous event counters (`page_view`, `product_view`, `whatsapp_click`, `estimator_use`) store **no cookies or PII**. |
+| **Dynamic Product Share Previews** | `app/(marketing)/products/[slug]/opengraph-image.tsx` | Generates branded Open Graph PNG previews automatically for every product link shared on WhatsApp/social media. |
+| **Additive SQL Migration** | `supabase/migrations/0002_phase4_features.sql` | Adds bulk enquiry columns + `admin_notes`, `estimator_settings`, and `analytics_events` with RLS enabled. |
+
+---
+
+## Module 10 (Final Production Optimization): DevOps, Security, SEO & QA
+
+### 1. Development vs Production
+- **Development (`npm run dev`):** Hot reload, detailed error overlays, unminified code for debugging. In our project, `next dev` allows the clearly labeled Local Demo Sandbox ONLY when Supabase is unset.
+- **Production (`npm run build && npm run start` / Vercel):** Optimized, minified bundles, strict security headers, cached static pages, and **locked `/admin/login`** when Supabase is unset.
+
+### 2. Git & GitHub Workflow
+- **Git** tracks every change locally so you can roll back mistakes safely. **GitHub** hosts your repository in the cloud.
+- Always keep a business repository **Private** unless you intentionally want the public to see your code.
+- **Golden rule:** Verify `.gitignore` excludes `node_modules/`, `.next/`, `.env*` (except `.env.example`), `.data/`, and `public/uploads/` before committing. Never commit passwords or API keys.
+
+### 3. CI/CD (Continuous Integration / Continuous Deployment)
+- **CI (`.github/workflows/ci.yml`):** Every push or Pull Request to `main` automatically runs: `npm ci` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run build`. If any check fails, the release is flagged immediately.
+- **CD (Vercel):** Connecting your private GitHub repo lets Vercel build preview URLs for branches and auto-deploy `main` to production — only after you authorize the connection. Keep separate **Preview** and **Production** environment variables so test deployments never modify live customer data.
+
+### 4. Hosting, DNS & Custom Domains
+- **Hosting (Vercel):** Serves your built Next.js App Router pages, Server Components, API routes, and optimized images globally.
+- **DNS:** Connects your domain name (e.g. `trilochanrcc.com`) to Vercel using `A` / `CNAME` records. Set one canonical version (`www` redirects to non-`www`, or vice versa) so Google doesn't treat them as duplicate websites.
+
+### 5. HTTP vs HTTPS & Security Headers
+- **HTTPS** encrypts data between customer browsers and the server (protecting enquiry forms and admin passwords).
+- Our `next.config.ts` adds production security headers including `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, and `Permissions-Policy`.
+
+### 6. Environment Variables
+- Public settings safe for browsers start with `NEXT_PUBLIC_` (like `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SITE_URL`).
+- Private server secrets (like `SUPABASE_SERVICE_ROLE_KEY`) must **never** start with `NEXT_PUBLIC_`, must **never** be imported in `"use client"` files, and stay in `.env.local` or Vercel Environment Settings.
+
+### 7. Server-Side Rendering (SSR) & Static Prerendering
+- Next.js 16 prerenders static HTML shells for fast loading on slow mobile networks (especially helpful across Boisar/Palghar) and streams dynamic parts inside `<Suspense>`.
+
+### 8. Technical & Local SEO (Honest & Compliant)
+- `sitemap.xml` (`app/sitemap.ts`) dynamically includes all public pages + product slugs + legal pages.
+- `robots.txt` (`app/robots.ts`) asks search engines not to index `/admin` (remember: `robots.txt` is **NOT security** — real security comes from `proxy.ts`, `requireAdminSession()`, and PostgreSQL RLS!).
+- Structured data (`lib/seo/json-ld.ts`) outputs `LocalBusiness`, `BreadcrumbList`, and conditional `Product` JSON-LD using **only verified details — zero fake reviews or ratings**.
+
+### 9. Website Security Checklist Implemented
+- Zod validation on BOTH client and server.
+- Sliding-window rate limiting + honeypot anti-spam on `POST /api/enquiries`.
+- Binary magic-byte inspection on image uploads (`lib/security/index.ts`).
+- CSV formula injection protection on enquiry export (`sanitizeCsvCell`).
+- Safe URL checks blocking `javascript:` / `data:` URLs.
+- Supabase Row Level Security (RLS) keeping `enquiries` private to `role = 'admin'`.
+- Server-side `supabase.auth.getUser()` + `requireAdminSession()` in every mutation.
+
+### 10. Automated Testing
+- Unit & integration tests (`npm test` using Node v24's built-in `node:test`) verify slug generation, WhatsApp formatting, wall estimator messaging, security helpers, Zod schemas, multilingual dictionaries, and JSON-LD integrity.
+- End-to-end browser verification uses Playwright across viewports from `320px` to `2560px` to detect horizontal overflow, broken images, small mobile inputs, and broken interactions.

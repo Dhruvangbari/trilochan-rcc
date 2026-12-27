@@ -1,0 +1,60 @@
+/* ==========================================================================
+   Trilochan RCC — Simplified, Accessible Design Tokens
+   Clean White · Light Grey · Terracotta Orange · Readable Charcoal Ink
+   ========================================================================== */
+
+:root {
+  /* Core clean palette */
+  --charcoal-950: #111317;
+  --charcoal-900: #181a1f; /* Primary readable text */
+  --charcoal-800: #252830;
+  --charcoal-700: #3a3e47;
+  --charcoal-600: #4f545e;
+
+  --grey-500: #6b7280;
+  --grey-600: #4b5563; /* Accessible secondary text on white (>= 7:1) */
+  --grey-400: #9ca3af;
+
+  --concrete-pure: #ffffff; /* Clean white cards/header */
+  --concrete-50: #f6f7f8; /* Soft light-grey page canvas */
+  --concrete-100: #edeff2; /* Subtle tinted bands */
+  --concrete-200: #dcdfe5; /* Crisp neutral borders */
+  --concrete-300: #c5cad3; /* Strong input borders */
+
+  --terracotta-500: #c64b2b; /* Core terracotta accent */
+  --terracotta-600: #ae3f22; /* Accessible button/link terracotta (>= 5.4:1) */
+  --terracotta-700: #8f321a;
+  --terracotta-100: #fbeee9; /* Gentle warm highlight tint */
+
+  /* Semantic tokens */
+  --canvas: var(--concrete-50);
+  --surface: var(--concrete-pure);
+  --surface-muted: var(--concrete-100);
+  --surface-inverse: var(--charcoal-900);
+  --surface-inverse-elevated: var(--charcoal-800);
+  --surface-inverse-deep: var(--charcoal-950);
+
+  --ink: var(--charcoal-900);
+  --ink-secondary: #374151;
+  --ink-muted: var(--grey-600);
+  --ink-inverse: #f9fafb;
+  --ink-inverse-muted: #d1d5db;
+
+  --border: var(--concrete-200);
+  --border-strong: var(--concrete-300);
+  --border-inverse: var(--charcoal-700);
+
+  --accent: var(--terracotta-500);
+  --accent-accessible: var(--terracotta-600);
+  --accent-hover: var(--terracotta-700);
+  --accent-soft: var(--terracotta-100);
+  --accent-ink: #ffffff;
+
+  /* Status tones */
+  --status-available-bg: #e4f3eb;
+  --status-available-ink: #165637;
+  --status-order-bg: #fef3e2;
+  --status-order-ink: #7c4209;
+  --status-out-bg: #fdecec;
+  --status-out-ink: #8a2121;
+}

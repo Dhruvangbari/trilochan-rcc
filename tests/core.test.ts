@@ -1,0 +1,212 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { slugify } from "../lib/utils/slugify";
+import {
+  checkRateLimit,
+  detectImageMimeFromBytes,
+  resetRateLimitsForTests,
+  sanitizeCsvCell,
+  sanitizeSafeUrl,
+  validateImageUpload,
+} from "../lib/security/index";
+import {
+  buildBulkEnquiryMessage,
+  buildEstimatorMessage,
+  buildProductEnquiryMessage,
+  buildWhatsAppUrl,
+  normalizeWhatsAppNumber,
+} from "../lib/whatsapp/index";
+import { normalizeLocale, getDictionary } from "../locales/index";
+import { enquirySchema, productSchema } from "../lib/validation/schemas";
+import {
+  buildBreadcrumbJsonLd,
+  buildLocalBusinessJsonLd,
+} from "../lib/seo/json-ld";
+import { createInitialDemoDatabase } from "../services/demo-seed";
+
+describe("slugify", () => {
+  it("converts product names into safe lowercase slugs", () => {
+    assert.equal(slugify("Cement Pot — Large #1!"), "cement-pot-large-1");
+    assert.equal(slugify("  RCC   Wall Panel  "), "rcc-wall-panel");
+  });
+});
+
+describe("WhatsApp helpers", () => {
+  it("normalizes numbers and properly URL-encodes messages", () => {
+    assert.equal(normalizeWhatsAppNumber("+91 95039-20884"), "919503920884");
+    const msg = buildProductEnquiryMessage({
+      productName: "Fluted Concrete Planter",
+      variantLabel: "Large",
+    });
+    assert.match(msg, /Hello Trilochan RCC,/);
+    assert.match(msg, /Fluted Concrete Planter/);
+    const url = buildWhatsAppUrl(msg, "+91 9503920884");
+    assert.ok(url.startsWith("https://wa.me/919503920884?text="));
+    assert.ok(!url.includes("\n"));
+  });
+
+  it("builds a combined bulk WhatsApp enquiry message", () => {
+    const bulk = buildBulkEnquiryMessage(
+      [
+        { productName: "Cement Pots", variantLabel: "Spiral", quantity: "25" },
+        { productName: "RCC Garden Bench", quantity: "4" },
+      ],
+      "Delivery to Boisar East"
+    );
+    assert.match(bulk, /1\. Cement Pots \(Spiral\) — Qty: 25/);
+    assert.match(bulk, /2\. RCC Garden Bench — Qty: 4/);
+    assert.match(bulk, /Delivery to Boisar East/);
+  });
+
+  it("builds a WhatsApp message for the RCC compound wall estimator", () => {
+    const est = buildEstimatorMessage({
+      boundaryLength: 100,
+      unit: "feet",
+      gateLength: 10,
+      netLength: 90,
+      wallHeight: "6 ft",
+      panelWidthLabel: "6 feet",
+      estimatedSections: 15,
+      location: "Boisar East",
+    });
+    assert.match(est, /Net wall length: 90\.0 feet/);
+    assert.match(est, /~15/);
+    assert.match(est, /site assessment/i);
+  });
+});
+
+describe("Security utilities", () => {
+  it("blocks dangerous URL schemes and allows safe relative/http(s) URLs", () => {
+    assert.equal(sanitizeSafeUrl("javascript:alert(1)"), null);
+    assert.equal(sanitizeSafeUrl("data:text/html,<script>"), null);
+    assert.equal(sanitizeSafeUrl("//evil.com/x"), null);
+    assert.equal(sanitizeSafeUrl("/images/hero.jpg"), "/images/hero.jpg");
+    assert.equal(sanitizeSafeUrl("https://example.com/a"), "https://example.com/a");
+  });
+
+  it("neutralizes CSV formula injection payloads", () => {
+    assert.equal(sanitizeCsvCell("=SUM(A1:A2)"), `"'=SUM(A1:A2)"`);
+    assert.equal(sanitizeCsvCell("+123"), `"'+123"`);
+    assert.equal(sanitizeCsvCell(`He said "hi"`), `"He said ""hi"""`);
+  });
+
+  it("validates image magic bytes and rejects spoofed MIME types", () => {
+    const pngBytes = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+    ]);
+    assert.equal(detectImageMimeFromBytes(pngBytes), "image/png");
+    const ok = validateImageUpload({
+      size: 2048,
+      declaredMime: "image/png",
+      headerBytes: pngBytes,
+    });
+    assert.equal(ok.ok, true);
+
+    const spoofed = validateImageUpload({
+      size: 2048,
+      declaredMime: "image/jpeg",
+      headerBytes: pngBytes,
+    });
+    assert.equal(spoofed.ok, false);
+  });
+
+  it("enforces sliding-window rate limits", () => {
+    resetRateLimitsForTests();
+    assert.equal(
+      checkRateLimit("test-ip", { maxRequests: 2, windowMs: 10000 }).allowed,
+      true
+    );
+    assert.equal(
+      checkRateLimit("test-ip", { maxRequests: 2, windowMs: 10000 }).allowed,
+      true
+    );
+    const blocked = checkRateLimit("test-ip", {
+      maxRequests: 2,
+      windowMs: 10000,
+    });
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds >= 1);
+  });
+});
+
+describe("Validation schemas", () => {
+  it("accepts valid enquiries and rejects bad phone numbers or honeypots", () => {
+    const good = enquirySchema.safeParse({
+      full_name: "Test Buyer",
+      mobile: "+91 9503920884",
+      email: "",
+      product_name: "Cement Planters",
+      quantity: "10",
+      message: "Looking for delivery in Boisar East.",
+      website: "",
+    });
+    assert.equal(good.success, true);
+
+    const badPhone = enquirySchema.safeParse({
+      full_name: "Test Buyer",
+      mobile: "123",
+      product_name: "Cement Planters",
+      message: "Looking for delivery.",
+    });
+    assert.equal(badPhone.success, false);
+
+    const bot = enquirySchema.safeParse({
+      full_name: "Bot",
+      mobile: "+91 9503920884",
+      product_name: "Spam",
+      message: "Spam message here",
+      website: "https://spam.example",
+    });
+    assert.equal(bot.success, false);
+  });
+
+  it("validates product slugs strictly", () => {
+    const valid = productSchema.safeParse({
+      name: "Test Item",
+      slug: "test-item",
+      availability: "in_stock",
+    });
+    assert.equal(valid.success, true);
+
+    const invalid = productSchema.safeParse({
+      name: "Test Item",
+      slug: "Invalid Slug!",
+      availability: "in_stock",
+    });
+    assert.equal(invalid.success, false);
+  });
+});
+
+describe("Multilingual dictionaries", () => {
+  it("resolves English, Marathi, and Hindi dictionaries cleanly", () => {
+    assert.equal(normalizeLocale("mr"), "mr");
+    assert.equal(normalizeLocale("hi"), "hi");
+    assert.equal(normalizeLocale("unknown"), "en");
+    assert.ok(getDictionary("mr").nav.products.length > 0);
+    assert.ok(getDictionary("hi").nav.products.length > 0);
+    assert.ok(getDictionary("en").nav.products.length > 0);
+  });
+});
+
+describe("SEO structured data (JSON-LD)", () => {
+  it("outputs verified LocalBusiness JSON-LD with no fake ratings or coordinates", () => {
+    const db = createInitialDemoDatabase();
+    const jsonLd = buildLocalBusinessJsonLd(db.site_settings) as Record<string, unknown>;
+    assert.equal(jsonLd["@type"], "LocalBusiness");
+    assert.equal(jsonLd["name"], "Trilochan RCC");
+    assert.equal(jsonLd["telephone"], "+919503920884");
+    assert.equal("aggregateRating" in jsonLd, false);
+    assert.equal("review" in jsonLd, false);
+    assert.equal("geo" in jsonLd, false);
+  });
+
+  it("outputs valid BreadcrumbList items", () => {
+    const crumbs = buildBreadcrumbJsonLd([
+      { name: "Home", path: "/" },
+      { name: "Products", path: "/products" },
+    ]);
+    assert.equal(crumbs["@type"], "BreadcrumbList");
+    assert.equal(crumbs.itemListElement.length, 2);
+    assert.equal(crumbs.itemListElement[0].position, 1);
+  });
+});
