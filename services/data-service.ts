@@ -7,8 +7,11 @@ import type {
   EstimatorSettingsInput,
   GalleryImageInput,
   ProductInput,
+  ProjectInput,
+  QuotationInput,
   SiteSettingsInput,
 } from "@/lib/validation/schemas";
+import { generateReferenceCode } from "@/lib/utils/format";
 import type {
   AnalyticsSummary,
   AvailabilityStatus,
@@ -21,7 +24,11 @@ import type {
   EstimatorSettings,
   GalleryImage,
   Product,
+  Project,
+  Quotation,
+  QuotationStatus,
   SiteSettings,
+  TrackingStatus,
 } from "@/types/database";
 import { readDemoDb, writeDemoDb } from "./demo-store";
 import {
@@ -43,6 +50,7 @@ function attachCategory(products: Product[], categories: Category[]): Product[] 
 
 function normalizeEnquiry(e: Partial<Enquiry> & Pick<Enquiry, "id" | "full_name" | "mobile" | "product_name" | "message" | "status" | "created_at" | "updated_at">): Enquiry {
   return {
+    reference_code: e.reference_code ?? null,
     enquiry_type: e.enquiry_type ?? "general",
     customer_type: e.customer_type ?? null,
     company_name: e.company_name ?? null,
@@ -50,8 +58,10 @@ function normalizeEnquiry(e: Partial<Enquiry> & Pick<Enquiry, "id" | "full_name"
     product_id: e.product_id ?? null,
     quantity: e.quantity ?? null,
     project_location: e.project_location ?? null,
+    delivery_preference: e.delivery_preference ?? null,
     expected_delivery_date: e.expected_delivery_date ?? null,
     admin_notes: e.admin_notes ?? null,
+    tracking_status: e.tracking_status ?? "enquiry_received",
     source_page: e.source_page ?? null,
     ...e,
   };
@@ -88,6 +98,7 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Site
         ...input,
         email: input.email || null,
         social_links: input.social_links ?? {},
+        serviceable_pincodes: input.serviceable_pincodes ?? [],
         updated_at: now,
       })
       .select("*")
@@ -119,6 +130,8 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Site
       youtube: input.social_links?.youtube ?? undefined,
       linkedin: input.social_links?.linkedin ?? undefined,
     },
+    serviceable_pincodes:
+      input.serviceable_pincodes ?? db.site_settings.serviceable_pincodes ?? [],
     updated_at: now,
   };
   db.site_settings = updated;
@@ -699,9 +712,13 @@ export async function deleteGalleryImage(id: string): Promise<void> {
 /* ============================================================================
    Enquiries & Bulk Orders
    ========================================================================== */
-export async function createEnquiry(input: EnquiryInput): Promise<{ id: string }> {
+export async function createEnquiry(
+  input: EnquiryInput
+): Promise<{ id: string; reference_code: string }> {
   const now = new Date().toISOString();
+  const referenceCode = generateReferenceCode("TRCC");
   const payload = {
+    reference_code: referenceCode,
     enquiry_type: input.enquiry_type ?? "general",
     customer_type: input.customer_type || null,
     company_name: input.company_name || null,
@@ -712,10 +729,12 @@ export async function createEnquiry(input: EnquiryInput): Promise<{ id: string }
     product_name: input.product_name,
     quantity: input.quantity || null,
     project_location: input.project_location || null,
+    delivery_preference: input.delivery_preference || null,
     expected_delivery_date: input.expected_delivery_date || null,
     message: input.message,
     admin_notes: null,
     status: "new" as EnquiryStatus,
+    tracking_status: "enquiry_received" as TrackingStatus,
     source_page: input.source_page || null,
   };
 
@@ -724,10 +743,13 @@ export async function createEnquiry(input: EnquiryInput): Promise<{ id: string }
     const { data, error } = await supabase
       .from("enquiries")
       .insert(payload)
-      .select("id")
+      .select("id, reference_code")
       .single();
     if (error) throw new Error("Could not store enquiry.");
-    return { id: data.id as string };
+    return {
+      id: data.id as string,
+      reference_code: (data.reference_code as string) || referenceCode,
+    };
   }
 
   const db = readDemoDb();
@@ -739,7 +761,53 @@ export async function createEnquiry(input: EnquiryInput): Promise<{ id: string }
     updated_at: now,
   });
   writeDemoDb(db);
-  return { id };
+  return { id, reference_code: referenceCode };
+}
+
+export async function trackEnquiryByReference(referenceCode: string): Promise<{
+  reference_code: string;
+  enquiry_type: EnquiryType;
+  tracking_status: TrackingStatus;
+  product_name: string;
+  created_at: string;
+  updated_at: string;
+} | null> {
+  const normalized = referenceCode.trim().toUpperCase();
+  if (!normalized) return null;
+
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      const { data, error } = await supabase.rpc("track_enquiry_status", {
+        p_ref: normalized,
+      });
+      if (error || !Array.isArray(data) || data.length === 0) return null;
+      const row = data[0] as {
+        reference_code: string;
+        enquiry_type: EnquiryType;
+        tracking_status: TrackingStatus;
+        product_name: string;
+        created_at: string;
+        updated_at: string;
+      };
+      return row;
+    } catch {
+      return null;
+    }
+  }
+
+  const match = readDemoDb().enquiries.find(
+    (e) => (e.reference_code ?? "").toUpperCase() === normalized
+  );
+  if (!match || !match.reference_code) return null;
+  return {
+    reference_code: match.reference_code,
+    enquiry_type: match.enquiry_type ?? "general",
+    tracking_status: match.tracking_status ?? "enquiry_received",
+    product_name: match.product_name,
+    created_at: match.created_at,
+    updated_at: match.updated_at,
+  };
 }
 
 export async function getEnquiries(options?: {
@@ -793,7 +861,11 @@ export async function getEnquiries(options?: {
 
 export async function updateEnquiryMeta(
   id: string,
-  patch: { status?: EnquiryStatus; admin_notes?: string | null }
+  patch: {
+    status?: EnquiryStatus;
+    tracking_status?: TrackingStatus;
+    admin_notes?: string | null;
+  }
 ): Promise<Enquiry> {
   const now = new Date().toISOString();
   if (isSupabaseConfigured()) {
@@ -928,15 +1000,220 @@ export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
 }
 
 /* ============================================================================
+   Completed Projects
+   ========================================================================== */
+export async function getProjects(options?: {
+  includeUnpublished?: boolean;
+}): Promise<Project[]> {
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      let query = supabase
+        .from("projects")
+        .select("*")
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: false });
+      if (!options?.includeUnpublished) query = query.eq("is_published", true);
+      const { data, error } = await query;
+      if (!error && data) return data as Project[];
+    } catch {
+      return [];
+    }
+  }
+
+  const list = readDemoDb().projects ?? [];
+  return list
+    .filter((p) => options?.includeUnpublished || p.is_published)
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+export async function saveProject(input: ProjectInput, id?: string): Promise<Project> {
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const payload = { ...input, updated_at: now };
+    const result = id
+      ? await supabase.from("projects").update(payload).eq("id", id).select("*").single()
+      : await supabase.from("projects").insert(payload).select("*").single();
+    if (result.error) {
+      if (result.error.code === "23505") {
+        throw new Error("A project with this slug already exists.");
+      }
+      throw new Error("Failed to save project.");
+    }
+    return result.data as Project;
+  }
+
+  const db = readDemoDb();
+  if (!Array.isArray(db.projects)) db.projects = [];
+  if (db.projects.some((p) => p.slug === input.slug && p.id !== id)) {
+    throw new Error("A project with this slug already exists.");
+  }
+
+  const record: Project = {
+    id: id ?? crypto.randomUUID(),
+    ...input,
+    title_mr: input.title_mr ?? null,
+    title_hi: input.title_hi ?? null,
+    description: input.description ?? null,
+    description_mr: input.description_mr ?? null,
+    description_hi: input.description_hi ?? null,
+    location: input.location ?? null,
+    products_used: input.products_used ?? null,
+    image_alt: input.image_alt ?? null,
+    before_image_url: input.before_image_url ?? null,
+    created_at: id
+      ? (db.projects.find((p) => p.id === id)?.created_at ?? now)
+      : now,
+    updated_at: now,
+  };
+
+  if (id) {
+    db.projects = db.projects.map((p) => (p.id === id ? record : p));
+  } else {
+    db.projects.push(record);
+  }
+  writeDemoDb(db);
+  return record;
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.from("projects").delete().eq("id", id);
+    if (error) throw new Error("Failed to delete project.");
+    return;
+  }
+  const db = readDemoDb();
+  db.projects = (db.projects ?? []).filter((p) => p.id !== id);
+  writeDemoDb(db);
+}
+
+/* ============================================================================
+   Quotations (Admin Only)
+   ========================================================================== */
+export async function getQuotations(options?: {
+  status?: QuotationStatus | "all";
+}): Promise<Quotation[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    let query = supabase
+      .from("quotations")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (options?.status && options.status !== "all") {
+      query = query.eq("status", options.status);
+    }
+    const { data, error } = await query;
+    if (error) throw new Error("Could not load quotations.");
+    return (data ?? []) as Quotation[];
+  }
+
+  let list = readDemoDb().quotations ?? [];
+  if (options?.status && options.status !== "all") {
+    list = list.filter((q) => q.status === options.status);
+  }
+  return list;
+}
+
+export async function saveQuotation(
+  input: QuotationInput,
+  id?: string
+): Promise<Quotation> {
+  const now = new Date().toISOString();
+  const computedTotal =
+    input.total_indicative !== null && input.total_indicative !== undefined
+      ? input.total_indicative
+      : null;
+
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const payload = {
+      enquiry_id: input.enquiry_id || null,
+      enquiry_reference: input.enquiry_reference || null,
+      customer_name: input.customer_name,
+      customer_phone: input.customer_phone,
+      customer_email: input.customer_email || null,
+      project_location: input.project_location || null,
+      items: input.items,
+      notes: input.notes || null,
+      validity_note: input.validity_note || null,
+      total_indicative: computedTotal,
+      status: input.status,
+      updated_at: now,
+    };
+    const result = id
+      ? await supabase.from("quotations").update(payload).eq("id", id).select("*").single()
+      : await supabase
+          .from("quotations")
+          .insert({ ...payload, quote_number: generateReferenceCode("QTN") })
+          .select("*")
+          .single();
+    if (result.error) throw new Error("Failed to save quotation.");
+    return result.data as Quotation;
+  }
+
+  const db = readDemoDb();
+  if (!Array.isArray(db.quotations)) db.quotations = [];
+  const existing = id ? db.quotations.find((q) => q.id === id) : undefined;
+  const record: Quotation = {
+    id: id ?? crypto.randomUUID(),
+    quote_number: existing?.quote_number ?? generateReferenceCode("QTN"),
+    enquiry_id: input.enquiry_id || null,
+    enquiry_reference: input.enquiry_reference || null,
+    customer_name: input.customer_name,
+    customer_phone: input.customer_phone,
+    customer_email: input.customer_email || null,
+    project_location: input.project_location || null,
+    items: input.items.map((item) => ({
+      product_name: item.product_name,
+      variant_label: item.variant_label ?? null,
+      quantity: item.quantity,
+      unit_rate: item.unit_rate ?? null,
+      notes: item.notes ?? null,
+    })),
+    notes: input.notes || null,
+    validity_note: input.validity_note || null,
+    total_indicative: computedTotal,
+    status: input.status,
+    created_at: existing?.created_at ?? now,
+    updated_at: now,
+  };
+
+  if (existing) {
+    db.quotations = db.quotations.map((q) => (q.id === id ? record : q));
+  } else {
+    db.quotations.unshift(record);
+  }
+  writeDemoDb(db);
+  return record;
+}
+
+export async function deleteQuotation(id: string): Promise<void> {
+  if (isSupabaseConfigured()) {
+    const supabase = await createSupabaseServerClient();
+    const { error } = await supabase.from("quotations").delete().eq("id", id);
+    if (error) throw new Error("Failed to delete quotation.");
+    return;
+  }
+  const db = readDemoDb();
+  db.quotations = (db.quotations ?? []).filter((q) => q.id !== id);
+  writeDemoDb(db);
+}
+
+/* ============================================================================
    Admin Summary & Demo Reset
    ========================================================================== */
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const [products, categories, enquiries, analytics] = await Promise.all([
-    getProducts({ includeUnpublished: true, includeArchived: true }),
-    getCategories({ includeInactive: true }),
-    getEnquiries(),
-    getAnalyticsSummary(),
-  ]);
+  const [products, categories, enquiries, analytics, projects, quotations] =
+    await Promise.all([
+      getProducts({ includeUnpublished: true, includeArchived: true }),
+      getCategories({ includeInactive: true }),
+      getEnquiries(),
+      getAnalyticsSummary(),
+      getProjects({ includeUnpublished: true }),
+      getQuotations().catch(() => [] as Quotation[]),
+    ]);
 
   const activeProducts = products.filter((p) => !p.is_archived);
   return {
@@ -948,6 +1225,10 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     newEnquiries: enquiries.filter((e) => e.status === "new").length,
     bulkEnquiries: enquiries.filter((e) => e.enquiry_type === "bulk").length,
     totalEnquiries: enquiries.length,
+    pendingQuotations: quotations.filter(
+      (q) => q.status === "draft" || q.status === "sent"
+    ).length,
+    totalProjects: projects.length,
     availability: {
       in_stock: activeProducts.filter((p) => p.availability === "in_stock").length,
       made_to_order: activeProducts.filter((p) => p.availability === "made_to_order").length,

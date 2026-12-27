@@ -5,6 +5,8 @@ import type {
   EstimatorSettings,
   GalleryImage,
   Product,
+  Project,
+  Quotation,
   SiteSettings,
 } from "@/types/database";
 
@@ -22,6 +24,8 @@ export interface DemoDatabase {
   products: Product[];
   gallery_images: GalleryImage[];
   enquiries: Enquiry[];
+  projects: Project[];
+  quotations: Quotation[];
   analytics_events: DemoAnalyticsEvent[];
 }
 
@@ -1199,6 +1203,8 @@ export function createInitialDemoDatabase(): DemoDatabase {
     products,
     gallery_images,
     enquiries: [],
+    projects: [],
+    quotations: [],
     analytics_events: [],
   };
 }

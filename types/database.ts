@@ -7,7 +7,81 @@ export type Locale = "en" | "mr" | "hi";
 export type UserRole = "admin" | "viewer";
 export type AvailabilityStatus = "in_stock" | "made_to_order" | "out_of_stock";
 export type EnquiryStatus = "new" | "contacted" | "resolved";
-export type EnquiryType = "general" | "bulk";
+export type EnquiryType = "general" | "bulk" | "estimator" | "quotation_basket";
+export type TrackingStatus =
+  | "enquiry_received"
+  | "under_review"
+  | "quotation_prepared"
+  | "awaiting_confirmation"
+  | "production_in_progress"
+  | "ready_for_dispatch"
+  | "dispatched"
+  | "completed";
+export type ProjectCategory =
+  | "residential"
+  | "commercial"
+  | "industrial"
+  | "compound_wall"
+  | "custom_rcc";
+export type QuotationStatus =
+  | "draft"
+  | "sent"
+  | "approved"
+  | "rejected"
+  | "expired";
+
+export interface ServiceablePincode {
+  pincode: string;
+  area: string;
+  estimated_note?: string | null;
+}
+
+export interface Project {
+  id: string;
+  slug: string;
+  title: string;
+  title_mr: string | null;
+  title_hi: string | null;
+  category: ProjectCategory;
+  description: string | null;
+  description_mr: string | null;
+  description_hi: string | null;
+  location: string | null;
+  products_used: string | null;
+  image_url: string;
+  image_alt: string | null;
+  before_image_url: string | null;
+  is_published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface QuotationItem {
+  product_name: string;
+  variant_label?: string | null;
+  quantity: string;
+  unit_rate?: number | null;
+  notes?: string | null;
+}
+
+export interface Quotation {
+  id: string;
+  quote_number: string;
+  enquiry_id: string | null;
+  enquiry_reference: string | null;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string | null;
+  project_location: string | null;
+  items: QuotationItem[];
+  notes: string | null;
+  validity_note: string | null;
+  total_indicative: number | null;
+  status: QuotationStatus;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface Profile {
   id: string;
@@ -91,6 +165,7 @@ export interface Product {
 
 export interface Enquiry {
   id: string;
+  reference_code: string | null;
   enquiry_type: EnquiryType;
   customer_type: string | null;
   company_name: string | null;
@@ -101,10 +176,12 @@ export interface Enquiry {
   product_name: string;
   quantity: string | null;
   project_location: string | null;
+  delivery_preference: string | null;
   expected_delivery_date: string | null;
   message: string;
   admin_notes: string | null;
   status: EnquiryStatus;
+  tracking_status: TrackingStatus;
   source_page: string | null;
   created_at: string;
   updated_at: string;
@@ -164,6 +241,7 @@ export interface SiteSettings {
   seo_default_description: string;
   google_site_verification: string | null;
   social_links: SocialLinks;
+  serviceable_pincodes?: ServiceablePincode[];
   updated_at: string;
 }
 
@@ -196,6 +274,8 @@ export interface DashboardSummary {
   newEnquiries: number;
   bulkEnquiries: number;
   totalEnquiries: number;
+  pendingQuotations: number;
+  totalProjects: number;
   availability: {
     in_stock: number;
     made_to_order: number;

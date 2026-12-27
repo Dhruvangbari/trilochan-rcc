@@ -29,6 +29,7 @@ export function EnquiryForm({
   const { t } = useLanguage();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submittedProduct, setSubmittedProduct] = useState<string | null>(null);
+  const [referenceCode, setReferenceCode] = useState<string | null>(null);
 
   const {
     register,
@@ -68,6 +69,7 @@ export function EnquiryForm({
       });
       const result = (await response.json()) as {
         ok?: boolean;
+        reference_code?: string;
         error?: string;
       };
       if (!response.ok || !result.ok) {
@@ -75,6 +77,7 @@ export function EnquiryForm({
         return;
       }
       setSubmittedProduct(values.product_name);
+      setReferenceCode(result.reference_code ?? null);
       reset({
         full_name: "",
         mobile: "",
@@ -117,6 +120,15 @@ export function EnquiryForm({
             <p className="mt-2 text-sm leading-6 opacity-90">
               {t.form.successBody}
             </p>
+            {referenceCode ? (
+              <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-sm border border-emerald-700/30 bg-surface px-3 py-1.5 text-xs text-ink">
+                <span>Tracking Reference:</span>
+                <strong className="font-mono text-accent-accessible">{referenceCode}</strong>
+                <a href="/track" className="underline hover:text-accent-accessible">
+                  Track status
+                </a>
+              </p>
+            ) : null}
             <div className="mt-6 flex flex-wrap gap-3">
               <a
                 href={waHref}

@@ -43,6 +43,11 @@ export function AdminSettingsManager({
     google_site_verification: initialSettings.google_site_verification ?? "",
     instagram: initialSettings.social_links?.instagram ?? "",
     facebook: initialSettings.social_links?.facebook ?? "",
+    pincodes_text: (initialSettings.serviceable_pincodes ?? [])
+      .map((p) =>
+        [p.pincode, p.area, p.estimated_note ?? ""].filter(Boolean).join(" | ")
+      )
+      .join("\n"),
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -82,6 +87,19 @@ export function AdminSettingsManager({
         instagram: form.instagram || null,
         facebook: form.facebook || null,
       },
+      serviceable_pincodes: form.pincodes_text
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const [pincode, area, estimated_note] = line.split("|").map((s) => s.trim());
+          return {
+            pincode: pincode ?? "",
+            area: area || "Serviceable area",
+            estimated_note: estimated_note || null,
+          };
+        })
+        .filter((entry) => /^[1-9][0-9]{5}$/.test(entry.pincode)),
     });
     setSaving(false);
     if (!res.ok) {
@@ -234,6 +252,26 @@ export function AdminSettingsManager({
           {field("Google Search Console Token", "google_site_verification")}
           {field("Instagram URL", "instagram", "url")}
           {field("Facebook URL", "facebook", "url")}
+        </div>
+        <div>
+          <label
+            htmlFor="settings-pincodes"
+            className="mb-1 block text-xs font-medium text-ink-secondary"
+          >
+            Serviceable Delivery PIN Codes (one per line: PIN | Area | Optional Note)
+          </label>
+          <textarea
+            id="settings-pincodes"
+            rows={3}
+            value={form.pincodes_text}
+            onChange={(e) => setForm((f) => ({ ...f, pincodes_text: e.target.value }))}
+            placeholder={"401501 | Boisar East | Confirm schedule on enquiry"}
+            className="w-full rounded-sm border border-border-strong bg-canvas px-3 py-2 font-mono text-base text-ink sm:text-xs"
+          />
+          <p className="mt-1 text-xs text-ink-muted">
+            Leave empty until delivery zones are verified. Customers will be
+            asked to call or WhatsApp to confirm delivery.
+          </p>
         </div>
       </section>
 

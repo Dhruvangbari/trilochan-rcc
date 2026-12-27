@@ -60,6 +60,22 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               ))}
               <li>
                 <Link
+                  href="/projects"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Projects
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/track"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Track Enquiry
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/gallery"
                   className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
                 >

@@ -5,18 +5,32 @@ import {
   getEstimatorSettings,
   getGalleryImages,
   getProducts,
+  getProjects,
   getSiteSettings,
 } from "@/services/data-service";
 
 export default async function HomePage() {
-  const [settings, estimatorSettings, categories, featuredProducts, galleryPreview] =
-    await Promise.all([
-      getSiteSettings(),
-      getEstimatorSettings(),
-      getCategories(),
-      getProducts({ featuredOnly: true }),
-      getGalleryImages(),
-    ]);
+  const [
+    settings,
+    estimatorSettings,
+    categories,
+    featuredProducts,
+    allProducts,
+    galleryPreview,
+    projects,
+  ] = await Promise.all([
+    getSiteSettings(),
+    getEstimatorSettings(),
+    getCategories(),
+    getProducts({ featuredOnly: true }),
+    getProducts(),
+    getGalleryImages(),
+    getProjects(),
+  ]);
+
+  const wallProducts = allProducts
+    .filter((p) => p.category?.slug?.includes("compound-wall"))
+    .map((p) => p.name);
 
   const jsonLd = buildLocalBusinessJsonLd(settings);
 
@@ -32,6 +46,8 @@ export default async function HomePage() {
         categories={categories}
         featuredProducts={featuredProducts}
         galleryPreview={galleryPreview}
+        projects={projects}
+        wallProductOptions={wallProducts}
       />
     </>
   );

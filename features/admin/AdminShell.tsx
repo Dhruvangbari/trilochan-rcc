@@ -4,10 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  Building2,
   Calculator,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileText,
   FolderTree,
   Images,
   LayoutDashboard,
@@ -30,6 +32,8 @@ const iconMap = {
   LayoutDashboard,
   Package,
   FolderTree,
+  Building2,
+  FileText,
   MessageSquareText,
   Truck,
   Calculator,

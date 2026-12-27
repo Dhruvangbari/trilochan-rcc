@@ -40,14 +40,18 @@ export function buildProductEnquiryMessage(options: {
 
 export function buildBulkEnquiryMessage(
   items: BulkEnquiryItem[],
-  note?: string | null
+  note?: string | null,
+  referenceCode?: string | null
 ): string {
   const lines = [
     "Hello Trilochan RCC,",
     "",
+    referenceCode?.trim()
+      ? `Quotation request reference: ${referenceCode.trim()}`
+      : null,
     "Please share a quotation for the following products:",
     "",
-  ];
+  ].filter((l): l is string => l !== null);
 
   items.forEach((item, index) => {
     const variant = item.variantLabel?.trim() ? ` (${item.variantLabel.trim()})` : "";
@@ -70,23 +74,37 @@ export function buildEstimatorMessage(options: {
   gateLength: number;
   netLength: number;
   wallHeight: string;
+  panelType?: string;
   panelWidthLabel: string;
   estimatedSections: number | null;
+  estimatedPillars?: number | null;
+  installation?: string;
+  referenceCode?: string | null;
   location?: string;
 }): string {
   const lines = [
     "Hello Trilochan RCC,",
     "",
+    options.referenceCode?.trim()
+      ? `Estimate Reference: ${options.referenceCode.trim()}`
+      : null,
     "I used the RCC Compound Wall Estimator and would like a site quote:",
     `- Total boundary length: ${options.boundaryLength} ${options.unit}`,
     `- Gate opening deducted: ${options.gateLength} ${options.unit}`,
     `- Net wall length: ${options.netLength.toFixed(1)} ${options.unit}`,
     `- Required wall height: ${options.wallHeight || "To be discussed"}`,
+    options.panelType?.trim() ? `- Selected panel type: ${options.panelType.trim()}` : null,
     `- Panel width entered: ${options.panelWidthLabel}`,
-  ];
+  ].filter((l): l is string => l !== null);
 
   if (options.estimatedSections !== null) {
-    lines.push(`- Rough estimated sections: ~${options.estimatedSections}`);
+    lines.push(`- Preliminary sections: ~${options.estimatedSections}`);
+  }
+  if (options.estimatedPillars !== undefined && options.estimatedPillars !== null) {
+    lines.push(`- Preliminary pillars: ~${options.estimatedPillars}`);
+  }
+  if (options.installation?.trim()) {
+    lines.push(`- Installation preference: ${options.installation.trim()}`);
   }
   if (options.location?.trim()) {
     lines.push(`- Project location: ${options.location.trim()}`);

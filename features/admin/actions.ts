@@ -13,7 +13,10 @@ import {
   galleryImageSchema,
   loginSchema,
   productSchema,
+  projectSchema,
+  quotationSchema,
   siteSettingsSchema,
+  trackingStatusSchema,
 } from "@/lib/validation/schemas";
 import { isDevSandboxAllowed, requireAdminSession } from "@/services/auth-service";
 import {
@@ -22,9 +25,13 @@ import {
   deleteEnquiry,
   deleteGalleryImage,
   deleteProduct,
+  deleteProject,
+  deleteQuotation,
   saveCategory,
   saveGalleryImage,
   saveProduct,
+  saveProject,
+  saveQuotation,
   updateEnquiryMeta,
   updateEstimatorSettings,
   updateSiteSettings,
@@ -41,6 +48,8 @@ function revalidatePublicSite() {
   revalidatePath("/products");
   revalidatePath("/about");
   revalidatePath("/gallery");
+  revalidatePath("/projects");
+  revalidatePath("/track");
   revalidatePath("/contact");
   revalidatePath("/estimator");
   revalidatePath("/bulk-order");
@@ -303,6 +312,89 @@ export async function updateSiteSettingsAction(raw: unknown): Promise<ActionResu
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not save site settings." };
+  }
+}
+
+export async function updateEnquiryTrackingStatusAction(
+  id: string,
+  trackingStatus: string
+): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+    const parsed = trackingStatusSchema.safeParse(trackingStatus);
+    if (!parsed.success) return { ok: false, error: "Invalid tracking status." };
+    await updateEnquiryMeta(id, { tracking_status: parsed.data });
+    revalidatePath("/admin/enquiries");
+    revalidatePath("/admin/bulk-orders");
+    revalidatePath("/track");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not update tracking status." };
+  }
+}
+
+/* ----------------------------------------------------------------------------
+   Projects & Quotations
+   -------------------------------------------------------------------------- */
+export async function saveProjectAction(raw: unknown, id?: string): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+    const parsed = projectSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message || "Invalid project data." };
+    }
+    await saveProject(parsed.data, id);
+    revalidatePublicSite();
+    revalidatePath("/admin/projects");
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error:
+        err instanceof Error && err.message !== "UNAUTHORIZED_ADMIN"
+          ? err.message
+          : "Could not save project.",
+    };
+  }
+}
+
+export async function deleteProjectAction(id: string): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+    await deleteProject(id);
+    revalidatePublicSite();
+    revalidatePath("/admin/projects");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not delete project." };
+  }
+}
+
+export async function saveQuotationAction(raw: unknown, id?: string): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+    const parsed = quotationSchema.safeParse(raw);
+    if (!parsed.success) {
+      return { ok: false, error: parsed.error.issues[0]?.message || "Invalid quotation data." };
+    }
+    await saveQuotation(parsed.data, id);
+    revalidatePath("/admin");
+    revalidatePath("/admin/quotations");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not save quotation." };
+  }
+}
+
+export async function deleteQuotationAction(id: string): Promise<ActionResult> {
+  try {
+    await requireAdminSession();
+    await deleteQuotation(id);
+    revalidatePath("/admin");
+    revalidatePath("/admin/quotations");
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Could not delete quotation." };
   }
 }
 

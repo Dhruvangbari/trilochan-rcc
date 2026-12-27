@@ -9,9 +9,14 @@ import {
   deleteEnquiryAction,
   updateEnquiryNotesAction,
   updateEnquiryStatusAction,
+  updateEnquiryTrackingStatusAction,
 } from "@/features/admin/actions";
-import { formatDate } from "@/lib/utils/format";
-import type { Enquiry, EnquiryStatus, EnquiryType } from "@/types/database";
+import {
+  formatDate,
+  getTrackingStatusLabel,
+  TRACKING_STATUS_ORDER,
+} from "@/lib/utils/format";
+import type { Enquiry, EnquiryStatus, EnquiryType, TrackingStatus } from "@/types/database";
 
 export function AdminEnquiriesManager({
   initialEnquiries,
@@ -63,6 +68,17 @@ export function AdminEnquiriesManager({
       return;
     }
     setFeedback({ type: "ok", text: "Follow-up status updated." });
+    router.refresh();
+  }
+
+  async function handleTrackingStatus(id: string, trackingStatus: TrackingStatus) {
+    setFeedback(null);
+    const res = await updateEnquiryTrackingStatusAction(id, trackingStatus);
+    if (!res.ok) {
+      setFeedback({ type: "err", text: res.error || "Failed to update tracking stage." });
+      return;
+    }
+    setFeedback({ type: "ok", text: "Customer tracking status updated." });
     router.refresh();
   }
 
@@ -172,9 +188,23 @@ export function AdminEnquiriesManager({
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
                     <span>{formatDate(item.created_at)}</span>
+                    {item.reference_code ? (
+                      <>
+                        <span>·</span>
+                        <span className="rounded-sm bg-charcoal-900 px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                          {item.reference_code}
+                        </span>
+                      </>
+                    ) : null}
                     <span>·</span>
                     <span className="rounded-sm bg-surface-muted px-2 py-0.5 text-[10px] font-semibold uppercase text-ink">
-                      {item.enquiry_type === "bulk" ? "Bulk Order" : "General"}
+                      {item.enquiry_type === "bulk"
+                        ? "Bulk Order"
+                        : item.enquiry_type === "estimator"
+                          ? "Estimator"
+                          : item.enquiry_type === "quotation_basket"
+                            ? "Basket"
+                            : "General"}
                     </span>
                     {item.customer_type ? (
                       <span className="rounded-sm bg-accent-soft px-2 py-0.5 text-[10px] font-semibold text-accent-accessible">
@@ -198,7 +228,21 @@ export function AdminEnquiriesManager({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label={`Tracking stage for ${item.full_name}`}
+                    value={item.tracking_status || "enquiry_received"}
+                    onChange={(e) =>
+                      handleTrackingStatus(item.id, e.target.value as TrackingStatus)
+                    }
+                    className="min-h-11 rounded-sm border border-border-strong bg-canvas px-3 text-base font-medium text-ink sm:text-xs"
+                  >
+                    {TRACKING_STATUS_ORDER.map((stage) => (
+                      <option key={stage} value={stage}>
+                        Track: {getTrackingStatusLabel(stage)}
+                      </option>
+                    ))}
+                  </select>
                   <select
                     aria-label={`Status for ${item.full_name}`}
                     value={item.status}

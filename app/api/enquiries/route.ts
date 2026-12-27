@@ -50,7 +50,10 @@ export async function POST(request: NextRequest) {
     revalidatePath("/admin/enquiries");
     revalidatePath("/admin/bulk-orders");
 
-    return NextResponse.json({ ok: true, id: saved.id }, { status: 201 });
+    return NextResponse.json(
+      { ok: true, id: saved.id, reference_code: saved.reference_code },
+      { status: 201 }
+    );
   } catch {
     return NextResponse.json(
       {

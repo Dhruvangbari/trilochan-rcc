@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WallEstimator } from "@/features/estimator/WallEstimator";
-import { getEstimatorSettings, getSiteSettings } from "@/services/data-service";
+import { getEstimatorSettings, getProducts, getSiteSettings } from "@/services/data-service";
 import { buttonClasses } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -12,10 +12,15 @@ export const metadata: Metadata = {
 };
 
 export default async function EstimatorPage() {
-  const [settings, estimatorSettings] = await Promise.all([
+  const [settings, estimatorSettings, allProducts] = await Promise.all([
     getSiteSettings(),
     getEstimatorSettings(),
+    getProducts(),
   ]);
+
+  const wallProductOptions = allProducts
+    .filter((p) => p.category?.slug?.includes("compound-wall"))
+    .map((p) => p.name);
 
   return (
     <div className="container-site pb-20 pt-10 sm:pt-14">
@@ -27,15 +32,16 @@ export default async function EstimatorPage() {
           RCC Compound Wall Requirement Estimator
         </h1>
         <p className="mt-3 text-sm leading-6 text-ink-secondary sm:text-base">
-          Use this simple calculator to estimate your rough wall length and
-          section count, then send your measurements directly to Trilochan RCC on
-          WhatsApp for a site quotation.
+          Use this simple calculator to estimate your rough wall length,
+          section count, and pillar count, then send your measurements directly
+          to Trilochan RCC on WhatsApp or save them as an enquiry.
         </p>
       </div>
 
       <WallEstimator
         settings={estimatorSettings}
         whatsappNumber={settings.whatsapp_number}
+        panelOptions={wallProductOptions}
       />
 
       <div className="mt-8 flex flex-wrap gap-3">

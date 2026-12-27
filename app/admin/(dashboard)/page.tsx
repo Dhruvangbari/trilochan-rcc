@@ -3,6 +3,8 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
+  Building2,
+  FileText,
   FolderTree,
   MessageSquareText,
   Package,
@@ -47,6 +49,20 @@ export default async function AdminOverviewPage() {
       sub: "Builders, contractors & societies",
       href: "/admin/bulk-orders",
       icon: Truck,
+    },
+    {
+      label: "Pending Quotations",
+      value: summary.pendingQuotations,
+      sub: "Draft & sent quotations",
+      href: "/admin/quotations",
+      icon: FileText,
+    },
+    {
+      label: "Projects",
+      value: summary.totalProjects,
+      sub: "Owner-approved showcase items",
+      href: "/admin/projects",
+      icon: Building2,
     },
   ];
 

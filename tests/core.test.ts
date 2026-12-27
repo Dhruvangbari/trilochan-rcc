@@ -17,7 +17,19 @@ import {
   normalizeWhatsAppNumber,
 } from "../lib/whatsapp/index";
 import { normalizeLocale, getDictionary } from "../locales/index";
-import { enquirySchema, productSchema } from "../lib/validation/schemas";
+import {
+  generateReferenceCode,
+  getProjectCategoryLabel,
+  getTrackingStatusLabel,
+  TRACKING_STATUS_ORDER,
+} from "../lib/utils/format";
+import {
+  enquirySchema,
+  productSchema,
+  projectSchema,
+  quotationSchema,
+  serviceablePincodeSchema,
+} from "../lib/validation/schemas";
 import {
   buildBreadcrumbJsonLd,
   buildLocalBusinessJsonLd,
@@ -208,5 +220,49 @@ describe("SEO structured data (JSON-LD)", () => {
     assert.equal(crumbs["@type"], "BreadcrumbList");
     assert.equal(crumbs.itemListElement.length, 2);
     assert.equal(crumbs.itemListElement[0].position, 1);
+  });
+});
+
+describe("Upgrade helpers & validation", () => {
+  it("generates properly formatted tracking & quotation reference codes", () => {
+    const ref = generateReferenceCode("TRCC");
+    assert.match(ref, /^TRCC-\d{4}-[A-Z0-9]{4}$/);
+    const qtn = generateReferenceCode("QTN");
+    assert.match(qtn, /^QTN-\d{4}-[A-Z0-9]{4}$/);
+  });
+
+  it("exposes all 8 ordered tracking statuses with readable labels", () => {
+    assert.equal(TRACKING_STATUS_ORDER.length, 8);
+    assert.equal(getTrackingStatusLabel("enquiry_received"), "Enquiry Received");
+    assert.equal(getTrackingStatusLabel("completed"), "Completed");
+  });
+
+  it("validates projects, quotations, and Indian PIN codes strictly", () => {
+    assert.equal(getProjectCategoryLabel("compound_wall"), "Compound Wall");
+    assert.equal(
+      serviceablePincodeSchema.safeParse({ pincode: "401501", area: "Boisar East" }).success,
+      true
+    );
+    assert.equal(
+      serviceablePincodeSchema.safeParse({ pincode: "01234", area: "Bad" }).success,
+      false
+    );
+    assert.equal(
+      projectSchema.safeParse({
+        title: "Sample Wall",
+        slug: "sample-wall",
+        category: "compound_wall",
+        image_url: "/images/products/rcc-compound-wall-horizontal-grey-planks.webp",
+      }).success,
+      true
+    );
+    assert.equal(
+      quotationSchema.safeParse({
+        customer_name: "Test Buyer",
+        customer_phone: "9503920884",
+        items: [{ product_name: "Cement Pot", quantity: "10" }],
+      }).success,
+      true
+    );
   });
 });

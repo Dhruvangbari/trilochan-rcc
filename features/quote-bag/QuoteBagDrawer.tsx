@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  CheckCircle2,
   ClipboardList,
   MessageCircle,
   Printer,
@@ -27,6 +28,15 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
     clearBag,
   } = useQuoteBag();
   const [note, setNote] = useState("");
+  const [reqOpen, setReqOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [projectLocation, setProjectLocation] = useState("");
+  const [deliveryPref, setDeliveryPref] = useState("Confirm delivery / pickup");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [savedRef, setSavedRef] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,7 +55,14 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
         quantity: item.quantity,
         notes: item.notes,
       })),
-      note
+      [
+        projectLocation ? `Location: ${projectLocation}` : "",
+        deliveryPref ? `Delivery: ${deliveryPref}` : "",
+        note,
+      ]
+        .filter(Boolean)
+        .join(" | "),
+      savedRef
     ),
     whatsappNumber
   );
@@ -59,6 +76,46 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
         }${i.notes ? ` [${i.notes}]` : ""}`
     )
     .join("; ");
+
+  async function handleSaveBasketRequest(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiry_type: "quotation_basket",
+          full_name: customerName,
+          mobile: customerPhone,
+          email: customerEmail,
+          product_name: `Quotation Basket (${items.length} items)`,
+          quantity: `${items.length} products`,
+          project_location: projectLocation,
+          delivery_preference: deliveryPref,
+          message: `${summaryText}${note ? `\nNotes: ${note}` : ""}`,
+          source_page: "quotation-basket",
+          website: "",
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        reference_code?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        setSubmitError(json.error || "Could not submit request. Please try again.");
+      } else {
+        setSavedRef(json.reference_code ?? "SAVED");
+        setReqOpen(false);
+      }
+    } catch {
+      setSubmitError("Could not submit quotation request right now.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <AnimatePresence>
@@ -211,6 +268,94 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                       className="w-full border border-border-strong bg-canvas px-3 py-2 text-base text-ink sm:text-sm"
                     />
                   </div>
+
+                  {savedRef ? (
+                    <div className="rounded-sm border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950">
+                      <p className="flex items-center gap-1.5 font-semibold">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
+                        Saved! Reference: <span className="font-mono">{savedRef}</span>
+                      </p>
+                      <Link
+                        href="/track"
+                        onClick={closeDrawer}
+                        className="mt-1 inline-block underline"
+                      >
+                        Track status →
+                      </Link>
+                    </div>
+                  ) : null}
+
+                  {reqOpen ? (
+                    <form
+                      onSubmit={handleSaveBasketRequest}
+                      className="space-y-2.5 rounded-sm border border-border-strong bg-canvas p-3.5"
+                    >
+                      <p className="text-xs font-bold text-ink">
+                        Generate Reference Number & Save Request
+                      </p>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        placeholder="Full name *"
+                        className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
+                      />
+                      <input
+                        type="tel"
+                        required
+                        value={customerPhone}
+                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        placeholder="Mobile number *"
+                        className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
+                      />
+                      <input
+                        type="email"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="Email (optional)"
+                        className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
+                      />
+                      <input
+                        type="text"
+                        value={projectLocation}
+                        onChange={(e) => setProjectLocation(e.target.value)}
+                        placeholder="Project location"
+                        className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
+                      />
+                      <select
+                        value={deliveryPref}
+                        onChange={(e) => setDeliveryPref(e.target.value)}
+                        className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
+                      >
+                        <option value="Confirm delivery / pickup">Confirm delivery / pickup</option>
+                        <option value="Pickup from yard">Pickup from yard</option>
+                        <option value="Enquire about delivery">Enquire about delivery</option>
+                      </select>
+                      {submitError ? <p className="text-xs text-red-700">{submitError}</p> : null}
+                      <div className="flex gap-2">
+                        <Button
+                          type="submit"
+                          variant="dark"
+                          size="sm"
+                          disabled={submitting}
+                          className="min-h-10 flex-1 font-sans text-xs tracking-normal normal-case"
+                        >
+                          {submitting ? "Submitting…" : "Save Request"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setReqOpen(false)}
+                          className="min-h-10"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  ) : null}
                 </div>
               )}
             </div>
@@ -230,7 +375,18 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   Send Enquiry on WhatsApp
                 </a>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReqOpen((v) => !v)}
+                    className={buttonClasses({
+                      variant: "dark",
+                      size: "sm",
+                      className: "min-h-11 w-full px-1.5 font-sans text-xs tracking-normal normal-case",
+                    })}
+                  >
+                    Save Ref
+                  </button>
                   <Link
                     href={`/contact?product=${encodeURIComponent(
                       `Quotation Basket (${items.length} items)`
@@ -241,7 +397,7 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                     className={buttonClasses({
                       variant: "outline",
                       size: "sm",
-                      className: "min-h-11 w-full px-2",
+                      className: "min-h-11 w-full px-1.5 font-sans text-xs tracking-normal normal-case",
                     })}
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -253,11 +409,11 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                     className={buttonClasses({
                       variant: "outline",
                       size: "sm",
-                      className: "min-h-11 w-full px-2",
+                      className: "min-h-11 w-full px-1.5 font-sans text-xs tracking-normal normal-case",
                     })}
                   >
                     <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                    Print List
+                    PDF List
                   </Link>
                 </div>
                 <Button

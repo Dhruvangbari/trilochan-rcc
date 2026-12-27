@@ -184,6 +184,20 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
             })}
 
             <Link
+              href="/projects"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Projects
+            </Link>
+
+            <Link
+              href="/track"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Track Enquiry
+            </Link>
+
+            <Link
               href="/gallery"
               className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
             >

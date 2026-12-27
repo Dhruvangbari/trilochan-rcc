@@ -41,6 +41,7 @@ export function ProductCatalogClient({
   const {
     totalCount,
     openDrawer,
+    addItem,
     favourites,
     compareIds,
     toggleCompare,
@@ -51,6 +52,7 @@ export function ProductCatalogClient({
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [availability, setAvailability] = useState<"all" | AvailabilityStatus>("all");
+  const [sortBy, setSortBy] = useState<"featured" | "name_asc" | "name_desc" | "price_asc">("featured");
   const [onlyFavourites, setOnlyFavourites] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -69,7 +71,7 @@ export function ProductCatalogClient({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (onlyFavourites && !favourites.includes(p.id)) return false;
       if (selectedCategory !== "all" && p.category?.slug !== selectedCategory) return false;
       if (availability !== "all" && p.availability !== availability) return false;
@@ -89,7 +91,25 @@ export function ProductCatalogClient({
       }
       return true;
     });
-  }, [products, search, selectedCategory, availability, onlyFavourites, favourites]);
+
+    if (sortBy === "name_asc") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === "name_desc") {
+      return [...list].sort((a, b) => b.name.localeCompare(a.name));
+    }
+    if (sortBy === "price_asc") {
+      return [...list].sort((a, b) => {
+        const ap = a.price ?? Number.POSITIVE_INFINITY;
+        const bp = b.price ?? Number.POSITIVE_INFINITY;
+        return ap - bp;
+      });
+    }
+    return [...list].sort((a, b) => {
+      if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
+      return a.sort_order - b.sort_order;
+    });
+  }, [products, search, selectedCategory, availability, onlyFavourites, favourites, sortBy]);
 
   const comparedProducts = useMemo(
     () => products.filter((p) => compareIds.includes(p.id)),
@@ -313,6 +333,25 @@ export function ProductCatalogClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <label className="sr-only" htmlFor="catalog-sort">
+                Sort products
+              </label>
+              <select
+                id="catalog-sort"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as "featured" | "name_asc" | "name_desc" | "price_asc"
+                  )
+                }
+                className="min-h-10 rounded-sm border border-border-strong bg-canvas px-2.5 text-base text-ink sm:text-xs"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="name_asc">Name: A to Z</option>
+                <option value="name_desc">Name: Z to A</option>
+                <option value="price_asc">Price: Low to High</option>
+              </select>
+
               {/* Grid / List View Switch */}
               <div className="inline-flex rounded-sm border border-border-strong bg-canvas p-0.5">
                 <button
@@ -514,20 +553,46 @@ export function ProductCatalogClient({
                         </dd>
                       </div>
                     </dl>
-                    <div className="flex gap-2 pt-2">
-                      <Link
-                        href={`/products/${p.slug}`}
-                        className={buttonClasses({ variant: "primary", size: "sm", className: "flex-1 font-sans text-xs tracking-normal normal-case" })}
-                      >
-                        View
-                      </Link>
+                    <div className="flex flex-col gap-2 pt-2">
                       <button
                         type="button"
-                        onClick={() => toggleCompare(p.id)}
-                        className="border border-border-strong px-2.5 text-xs"
+                        onClick={() => {
+                          addItem(
+                            {
+                              productId: p.id,
+                              slug: p.slug,
+                              productName: p.name,
+                              variantLabel: null,
+                              imageUrl: img?.url ?? "",
+                            },
+                            "1"
+                          );
+                          setCompareOpen(false);
+                          openDrawer();
+                        }}
+                        className={buttonClasses({
+                          variant: "primary",
+                          size: "sm",
+                          className: "min-h-9 w-full font-sans text-xs tracking-normal normal-case",
+                        })}
                       >
-                        Remove
+                        Add to Quotation
                       </button>
+                      <div className="flex gap-2">
+                        <Link
+                          href={`/products/${p.slug}`}
+                          className={buttonClasses({ variant: "outline", size: "sm", className: "flex-1 font-sans text-xs tracking-normal normal-case" })}
+                        >
+                          View Details
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => toggleCompare(p.id)}
+                          className="border border-border-strong px-2.5 text-xs hover:border-ink"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

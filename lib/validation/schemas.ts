@@ -22,8 +22,46 @@ export const availabilitySchema = z.enum([
 ]);
 
 export const enquiryStatusSchema = z.enum(["new", "contacted", "resolved"]);
-export const enquiryTypeSchema = z.enum(["general", "bulk"]);
+export const enquiryTypeSchema = z.enum([
+  "general",
+  "bulk",
+  "estimator",
+  "quotation_basket",
+]);
+export const trackingStatusSchema = z.enum([
+  "enquiry_received",
+  "under_review",
+  "quotation_prepared",
+  "awaiting_confirmation",
+  "production_in_progress",
+  "ready_for_dispatch",
+  "dispatched",
+  "completed",
+]);
+export const projectCategorySchema = z.enum([
+  "residential",
+  "commercial",
+  "industrial",
+  "compound_wall",
+  "custom_rcc",
+]);
+export const quotationStatusSchema = z.enum([
+  "draft",
+  "sent",
+  "approved",
+  "rejected",
+  "expired",
+]);
 export const localeSchema = z.enum(["en", "mr", "hi"]);
+
+export const serviceablePincodeSchema = z.object({
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit Indian PIN code."),
+  area: z.string().trim().min(2, "Enter area/locality name.").max(120),
+  estimated_note: z.string().trim().max(200).optional().nullable(),
+});
 
 export const slugSchema = z
   .string()
@@ -70,6 +108,7 @@ export const enquirySchema = z.object({
     .max(240),
   quantity: z.string().trim().max(120).optional().or(z.literal("")),
   project_location: z.string().trim().max(200).optional().or(z.literal("")),
+  delivery_preference: z.string().trim().max(120).optional().or(z.literal("")),
   expected_delivery_date: z.string().trim().max(60).optional().or(z.literal("")),
   message: z
     .string()
@@ -219,6 +258,7 @@ export const siteSettingsSchema = z.object({
       linkedin: safeOptionalUrlSchema,
     })
     .optional(),
+  serviceable_pincodes: z.array(serviceablePincodeSchema).max(100).optional(),
 });
 
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
@@ -253,3 +293,63 @@ export const loginSchema = z.object({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const projectSchema = z.object({
+  slug: slugSchema,
+  title: z.string().trim().min(2, "Project title is required.").max(160),
+  title_mr: z.string().trim().max(160).optional().nullable(),
+  title_hi: z.string().trim().max(160).optional().nullable(),
+  category: projectCategorySchema,
+  description: z.string().trim().max(1500).optional().nullable(),
+  description_mr: z.string().trim().max(1500).optional().nullable(),
+  description_hi: z.string().trim().max(1500).optional().nullable(),
+  location: z.string().trim().max(160).optional().nullable(),
+  products_used: z.string().trim().max(300).optional().nullable(),
+  image_url: z
+    .string()
+    .trim()
+    .min(1, "Project image is required.")
+    .refine((v) => sanitizeSafeUrl(v, true) !== null, "Invalid image URL."),
+  image_alt: z.string().trim().max(200).optional().nullable(),
+  before_image_url: safeOptionalUrlSchema,
+  is_published: z.boolean().default(true),
+  sort_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export type ProjectInput = z.infer<typeof projectSchema>;
+
+export const quotationItemSchema = z.object({
+  product_name: z.string().trim().min(1, "Product name is required.").max(180),
+  variant_label: z.string().trim().max(120).optional().nullable(),
+  quantity: z.string().trim().min(1, "Quantity is required.").max(80),
+  unit_rate: z
+    .union([z.coerce.number().min(0).max(99999999), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === undefined || v === "" || v === null ? null : v)),
+  notes: z.string().trim().max(200).optional().nullable(),
+});
+
+export const quotationSchema = z.object({
+  enquiry_id: z.string().trim().optional().nullable(),
+  enquiry_reference: z.string().trim().max(60).optional().nullable(),
+  customer_name: z.string().trim().min(2, "Customer name is required.").max(140),
+  customer_phone: z.string().trim().min(8, "Enter a valid phone number.").max(25),
+  customer_email: z
+    .string()
+    .trim()
+    .email("Enter a valid email.")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  project_location: z.string().trim().max(200).optional().nullable(),
+  items: z.array(quotationItemSchema).min(1, "Add at least one product line."),
+  notes: z.string().trim().max(1500).optional().nullable(),
+  validity_note: z.string().trim().max(240).optional().nullable(),
+  total_indicative: z
+    .union([z.coerce.number().min(0).max(999999999), z.literal(""), z.null()])
+    .optional()
+    .transform((v) => (v === undefined || v === "" || v === null ? null : v)),
+  status: quotationStatusSchema.default("draft"),
+});
+
+export type QuotationInput = z.infer<typeof quotationSchema>;

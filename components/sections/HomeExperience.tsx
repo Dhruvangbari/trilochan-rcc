@@ -3,11 +3,14 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Building2,
+  CheckCircle2,
   Clock,
   MapPin,
   MessageCircle,
   Navigation,
   Phone,
+  Search,
   ShieldCheck,
   Smile,
   Truck,
@@ -17,18 +20,20 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { buttonClasses } from "@/components/ui/Button";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { ContactQuickTools } from "@/components/ui/ContactQuickTools";
+import { DeliveryChecker } from "@/components/ui/DeliveryChecker";
 import { AnalyticsPing } from "@/components/ui/AnalyticsPing";
 import { ProductCard } from "@/features/products/ProductCard";
 import { WallEstimator } from "@/features/estimator/WallEstimator";
 import { EnquiryForm } from "@/features/enquiries/EnquiryForm";
 import { useLanguage } from "@/hooks/useLanguage";
-import { pickLocalized } from "@/lib/utils/format";
+import { getProjectCategoryLabel, pickLocalized } from "@/lib/utils/format";
 import { buildGeneralEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import type {
   Category,
   EstimatorSettings,
   GalleryImage,
   Product,
+  Project,
   SiteSettings,
 } from "@/types/database";
 
@@ -54,12 +59,16 @@ export function HomeExperience({
   categories,
   featuredProducts,
   galleryPreview,
+  projects = [],
+  wallProductOptions = [],
 }: {
   settings: SiteSettings;
   estimatorSettings: EstimatorSettings;
   categories: Category[];
   featuredProducts: Product[];
   galleryPreview: GalleryImage[];
+  projects?: Project[];
+  wallProductOptions?: string[];
 }) {
   const { t, locale } = useLanguage();
   const heroHeadline = pickLocalized(
@@ -353,7 +362,91 @@ export function HomeExperience({
           <WallEstimator
             settings={estimatorSettings}
             whatsappNumber={settings.whatsapp_number}
+            panelOptions={wallProductOptions}
           />
+        </div>
+      </section>
+
+      {/* 6b. Manufacturing Process & Quality Assurance (Industrial Charcoal Band) */}
+      <section className="border-b border-charcoal-800 bg-surface-inverse py-12 text-ink-inverse sm:py-16">
+        <div className="container-site">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-accent uppercase">
+                Process & Quality Assurance
+              </p>
+              <h2 className="text-display-fluid mt-1 font-display font-bold text-concrete-50">
+                How Precast RCC Products Are Made
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-inverse-muted">
+                Every order follows standard precast concrete casting steps and
+                visual inspection before dispatch. Exact mix specifications are
+                confirmed on enquiry.
+              </p>
+            </div>
+            <Link
+              href="/about"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+            >
+              About Trilochan RCC
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                step: "01",
+                title: "Mould Preparation",
+                body: "Moulds are cleaned and aligned for consistent product shape and surface finish.",
+              },
+              {
+                step: "02",
+                title: "Casting & Compaction",
+                body: "Concrete is placed and compacted to reduce air pockets and support uniform strength.",
+              },
+              {
+                step: "03",
+                title: "Curing Stage",
+                body: "Freshly cast elements undergo controlled curing prior to handling and stacking.",
+              },
+              {
+                step: "04",
+                title: "Visual Inspection",
+                body: "Each piece is checked for finish, edges, and order quantity before release.",
+              },
+            ].map((stage) => (
+              <div
+                key={stage.step}
+                className="rounded-sm border border-charcoal-700 bg-charcoal-900 p-5"
+              >
+                <span className="font-mono text-xs font-bold tracking-wider text-accent">
+                  STAGE {stage.step}
+                </span>
+                <h3 className="mt-2 font-display text-base font-bold text-concrete-50">
+                  {stage.title}
+                </h3>
+                <p className="mt-1.5 text-sm leading-6 text-ink-inverse-muted">
+                  {stage.body}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-charcoal-800 pt-5 text-xs text-ink-inverse-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Real yard photography — zero stock renders
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Transparent quotations before order confirmation
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Direct contact with S.K. Gharat
+            </span>
+          </div>
         </div>
       </section>
 
@@ -390,7 +483,7 @@ export function HomeExperience({
         </div>
       </section>
 
-      {/* 8. Gallery */}
+      {/* 8. Gallery & Projects Showcase */}
       <section className="border-b border-border bg-surface py-12 sm:py-16">
         <div className="container-site">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -402,13 +495,22 @@ export function HomeExperience({
                 {t.home.galleryHeading}
               </h2>
             </div>
-            <Link
-              href="/gallery"
-              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
-            >
-              {t.home.galleryCta}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap gap-4">
+              <Link
+                href="/projects"
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent-accessible"
+              >
+                <Building2 className="h-4 w-4 text-accent-accessible" aria-hidden="true" />
+                Projects Showcase
+              </Link>
+              <Link
+                href="/gallery"
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
+              >
+                {t.home.galleryCta}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="mt-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -433,6 +535,100 @@ export function HomeExperience({
                 </p>
               </Link>
             ))}
+          </div>
+
+          {projects.length > 0 ? (
+            <div className="mt-10 border-t border-border pt-8">
+              <h3 className="font-display text-lg font-bold text-ink">
+                Owner-Approved Completed Projects
+              </h3>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {projects.slice(0, 3).map((project) => (
+                  <Link
+                    key={project.id}
+                    href="/projects"
+                    className="group overflow-hidden rounded-sm border border-border bg-canvas"
+                  >
+                    <div className="relative aspect-[4/3] bg-surface-muted">
+                      <SafeImage
+                        src={project.image_url}
+                        alt={project.image_alt || project.title}
+                        fill
+                        loading="lazy"
+                        sizes="(max-width: 1023px) 50vw, 33vw"
+                        className="object-cover transition-transform duration-300 md:group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-3.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-accent-accessible">
+                        {getProjectCategoryLabel(project.category)}
+                      </span>
+                      <p className="mt-0.5 font-display text-base font-bold text-ink">
+                        {pickLocalized(locale, project.title, project.title_mr, project.title_hi)}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-sm border border-dashed border-border-strong bg-canvas p-4 sm:flex-row sm:items-center">
+              <p className="text-xs leading-5 text-ink-secondary sm:text-sm">
+                <strong className="text-ink">Verified Projects & Reviews:</strong>{" "}
+                We publish only authentic, owner-approved project photos and real
+                customer feedback — no stock images or fabricated reviews.
+              </p>
+              <Link
+                href="/projects"
+                className="whitespace-nowrap text-xs font-semibold text-accent-accessible hover:underline sm:text-sm"
+              >
+                View Projects Page →
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 8b. Delivery Checker & Enquiry Tracking Utility Band */}
+      <section className="border-b border-border bg-canvas py-10 sm:py-12">
+        <div className="container-site grid gap-5 lg:grid-cols-2">
+          <DeliveryChecker
+            whatsappNumber={settings.whatsapp_number}
+            phoneE164={settings.phone_e164}
+          />
+          <div className="flex flex-col justify-between rounded-sm border border-border bg-surface p-5 sm:p-6">
+            <div>
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-charcoal-900 text-white">
+                  <Search className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-ink">
+                    Already Submitted an Enquiry?
+                  </h3>
+                  <p className="mt-1 text-sm text-ink-secondary">
+                    Enter your reference code (e.g.{" "}
+                    <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-xs text-ink">
+                      TRCC-2026-XXXX
+                    </code>
+                    ) to check live status updates from our team.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="mt-5">
+              <Link
+                href="/track"
+                className={buttonClasses({
+                  variant: "dark",
+                  size: "md",
+                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                Track Enquiry Status
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
