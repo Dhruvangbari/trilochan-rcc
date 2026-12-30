@@ -626,7 +626,7 @@ export function HomeExperience({
         <div className="container-site">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-accent uppercase">
+              <p className="text-xs font-semibold tracking-wider text-[#F07C58] uppercase">
                 Manufacturing Showcase
               </p>
               <h2 className="text-display-fluid mt-1 font-display font-bold text-concrete-50">
@@ -639,7 +639,7 @@ export function HomeExperience({
             </div>
             <Link
               href="/about"
-              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[#F07C58] hover:underline"
             >
               About Trilochan RCC
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -665,7 +665,7 @@ export function HomeExperience({
                   </div>
                 ) : null}
                 <div className="p-5">
-                  <span className="font-mono text-xs font-bold tracking-wider text-accent">
+                  <span className="font-mono text-xs font-bold tracking-wider text-[#F07C58]">
                     STEP {String(stage.step_number).padStart(2, "0")}
                   </span>
                   <h3 className="mt-2 font-display text-base font-bold text-concrete-50">
@@ -816,19 +816,19 @@ export function HomeExperience({
               </h2>
             </div>
 
-            <dl className="divide-y divide-border rounded-sm border border-border bg-canvas text-sm">
-              <div className="flex items-start gap-3 p-4">
+            <ul className="divide-y divide-border rounded-sm border border-border bg-canvas text-sm">
+              <li className="flex items-start gap-3 p-4">
                 <User className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
                 <div>
-                  <dt className="text-xs text-ink-muted">{t.home.contactPersonLabel}</dt>
-                  <dd className="font-semibold text-ink">{settings.contact_person}</dd>
+                  <p className="text-xs text-ink-muted">{t.home.contactPersonLabel}</p>
+                  <p className="font-semibold text-ink">{settings.contact_person}</p>
                 </div>
-              </div>
-              <div className="flex items-start gap-3 p-4">
+              </li>
+              <li className="flex items-start gap-3 p-4">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
                 <div>
-                  <dt className="text-xs text-ink-muted">{t.home.phoneLabel}</dt>
-                  <dd>
+                  <p className="text-xs text-ink-muted">{t.home.phoneLabel}</p>
+                  <p>
                     <a
                       href={`tel:${settings.phone_e164}`}
                       onClick={() => trackShowroomEvent("call_click", "/", "contact-section")}
@@ -836,26 +836,26 @@ export function HomeExperience({
                     >
                       {settings.phone_display}
                     </a>
-                  </dd>
+                  </p>
                 </div>
-              </div>
-              <div className="flex items-start gap-3 p-4">
+              </li>
+              <li className="flex items-start gap-3 p-4">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
                 <div>
-                  <dt className="text-xs text-ink-muted">{t.home.addressLabel}</dt>
-                  <dd className="font-medium text-ink">{address}</dd>
+                  <p className="text-xs text-ink-muted">{t.home.addressLabel}</p>
+                  <p className="font-medium text-ink">{address}</p>
                 </div>
-              </div>
-              <div className="flex items-start gap-3 p-4">
+              </li>
+              <li className="flex items-start gap-3 p-4">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
                 <div>
-                  <dt className="text-xs text-ink-muted">{t.home.hoursLabel}</dt>
-                  <dd className="text-ink-secondary">
+                  <p className="text-xs text-ink-muted">{t.home.hoursLabel}</p>
+                  <p className="text-ink-secondary">
                     {settings.working_hours || t.home.hoursFallback}
-                  </dd>
+                  </p>
                 </div>
-              </div>
-            </dl>
+              </li>
+            </ul>
 
             <ContactQuickTools
               phoneDisplay={settings.phone_display}

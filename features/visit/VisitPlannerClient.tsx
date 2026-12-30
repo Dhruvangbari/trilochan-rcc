@@ -120,35 +120,35 @@ export function VisitPlannerClient({
             ) : null}
           </div>
 
-          <dl className="mt-5 space-y-4 text-sm">
-            <div className="flex items-start gap-3">
+          <ul className="mt-5 space-y-4 text-sm">
+            <li className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
               <div>
-                <dt className="text-xs text-ink-muted">Address</dt>
-                <dd className="font-medium text-ink">{address}</dd>
+                <p className="text-xs text-ink-muted">Address</p>
+                <p className="font-medium text-ink">{address}</p>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
+            </li>
+            <li className="flex items-start gap-3">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
               <div>
-                <dt className="text-xs text-ink-muted">Owner Contact (S.K. Gharat)</dt>
-                <dd>
+                <p className="text-xs text-ink-muted">Owner Contact (S.K. Gharat)</p>
+                <p>
                   <a href={`tel:${phoneE164}`} className="font-semibold text-ink hover:text-accent-accessible">
                     {phoneDisplay}
                   </a>
-                </dd>
+                </p>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
+            </li>
+            <li className="flex items-start gap-3">
               <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
               <div>
-                <dt className="text-xs text-ink-muted">Working Hours</dt>
-                <dd className="text-ink-secondary">
+                <p className="text-xs text-ink-muted">Working Hours</p>
+                <p className="text-ink-secondary">
                   {workingHours || "Please call ahead to confirm today's shop timings."}
-                </dd>
+                </p>
               </div>
-            </div>
-          </dl>
+            </li>
+          </ul>
 
           <p className="mt-5 rounded-sm border border-border bg-canvas p-3 text-xs leading-5 text-ink-secondary">
             Trilochan RCC is a physical shop. We do <strong>not</strong> offer
