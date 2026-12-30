@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { ProductCatalogClient } from "@/features/products/ProductCatalogClient";
 import { ProductGridSkeleton } from "@/components/ui/Skeleton";
 import {
@@ -44,6 +45,7 @@ export default function ProductsPage({
 }) {
   return (
     <div className="container-site pb-20 pt-10 sm:pt-14">
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Products" }]} />
       <div className="mb-7 max-w-3xl">
         <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
           Trilochan RCC · Catalogue

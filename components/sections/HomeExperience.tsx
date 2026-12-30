@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   Building2,
@@ -22,6 +23,7 @@ import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { ContactQuickTools } from "@/components/ui/ContactQuickTools";
 import { DeliveryChecker } from "@/components/ui/DeliveryChecker";
 import { AnalyticsPing } from "@/components/ui/AnalyticsPing";
+import { AnimatedCounter, SectionReveal } from "@/components/ui/MotionPrimitives";
 import { ProductCard } from "@/features/products/ProductCard";
 import { WallEstimator } from "@/features/estimator/WallEstimator";
 import { EnquiryForm } from "@/features/enquiries/EnquiryForm";
@@ -61,6 +63,7 @@ export function HomeExperience({
   galleryPreview,
   projects = [],
   wallProductOptions = [],
+  totalProductsCount = 0,
 }: {
   settings: SiteSettings;
   estimatorSettings: EstimatorSettings;
@@ -69,6 +72,7 @@ export function HomeExperience({
   galleryPreview: GalleryImage[];
   projects?: Project[];
   wallProductOptions?: string[];
+  totalProductsCount?: number;
 }) {
   const { t, locale } = useLanguage();
   const heroHeadline = pickLocalized(
@@ -101,7 +105,12 @@ export function HomeExperience({
       {/* 2. Business Introduction with Actual Product Photographs */}
       <section className="border-b border-border bg-surface py-10 sm:py-14 lg:py-16">
         <div className="container-site grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-          <div className="lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-6"
+          >
             <p className="inline-flex items-center gap-2 rounded-sm bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-accessible">
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               {t.hero.eyebrow}
@@ -170,9 +179,14 @@ export function HomeExperience({
                 {t.common.enquireWhatsApp}
               </a>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-12 gap-3 lg:col-span-6">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-12 gap-3 lg:col-span-6"
+          >
             <div className="relative col-span-12 aspect-[4/3] overflow-hidden rounded-sm border border-border bg-surface-muted">
               <SafeImage
                 src={
@@ -206,13 +220,43 @@ export function HomeExperience({
                 className="object-cover"
               />
             </div>
+          </motion.div>
+        </div>
+
+        {/* Verified Live Catalogue Summary Strip (real counts only) */}
+        <div className="container-site mt-8 border-t border-border pt-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                <AnimatedCounter value={totalProductsCount || featuredProducts.length} />
+              </p>
+              <p className="text-xs text-ink-muted">Catalogue Products</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                <AnimatedCounter value={categories.length} />
+              </p>
+              <p className="text-xs text-ink-muted">Product Categories</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                <AnimatedCounter value={galleryPreview.length} />
+              </p>
+              <p className="text-xs text-ink-muted">Yard & Product Photos</p>
+            </div>
+            <div>
+              <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                <AnimatedCounter value={3} />
+              </p>
+              <p className="text-xs text-ink-muted">Languages (EN · मराठी · हिन्दी)</p>
+            </div>
           </div>
         </div>
       </section>
 
       {/* 3. Product Categories */}
       <section className="border-b border-border bg-canvas py-12 sm:py-16">
-        <div className="container-site">
+        <SectionReveal className="container-site">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
@@ -236,7 +280,7 @@ export function HomeExperience({
               <Link
                 key={cat.id}
                 href={`/products?category=${encodeURIComponent(cat.slug)}`}
-                className="group flex flex-col overflow-hidden rounded-sm border border-border bg-surface transition-colors hover:border-accent-accessible"
+                className="card-lift group flex flex-col overflow-hidden rounded-sm border border-border bg-surface hover:border-accent-accessible"
               >
                 <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
                   <SafeImage
@@ -267,7 +311,7 @@ export function HomeExperience({
               </Link>
             ))}
           </div>
-        </div>
+        </SectionReveal>
       </section>
 
       {/* 4. Featured Products */}

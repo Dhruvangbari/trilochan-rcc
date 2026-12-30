@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getSiteSettings } from "@/services/data-service";
 import { EnquiryTrackerClient } from "@/features/tracking/EnquiryTrackerClient";
 
@@ -15,6 +16,7 @@ export default async function TrackPage() {
   return (
     <div className="bg-canvas py-10 sm:py-14">
       <div className="container-site max-w-4xl">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Track Enquiry" }]} />
         <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
           Order & Enquiry Tracking
         </p>

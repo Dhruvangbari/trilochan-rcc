@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { getProjects, getSiteSettings } from "@/services/data-service";
 import { ProjectsClient } from "@/features/projects/ProjectsClient";
 
@@ -18,6 +19,7 @@ export default async function ProjectsPage() {
   return (
     <div className="bg-canvas py-10 sm:py-14">
       <div className="container-site">
+        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Projects" }]} />
         <div className="max-w-3xl">
           <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
             Authentic Work Only

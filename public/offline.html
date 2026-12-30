@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offline — Trilochan RCC</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f4f2ed;
+        color: #17191c;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 28rem;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #d4d1c9;
+        padding: 2rem;
+        border-radius: 4px;
+      }
+      .tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #ae3f22;
+      }
+      h1 {
+        margin: 0.5rem 0 0.75rem;
+        font-size: 1.5rem;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0 0 1rem;
+        font-size: 0.9375rem;
+        line-height: 1.6;
+        color: #4a4e54;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.25rem;
+      }
+      a, button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        border-radius: 2px;
+        cursor: pointer;
+      }
+      .primary {
+        background: #ae3f22;
+        color: #ffffff;
+        border: 1px solid #ae3f22;
+      }
+      .outline {
+        background: #ffffff;
+        color: #17191c;
+        border: 1px solid #17191c;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="tag">No Internet Connection</div>
+      <h1>You are currently offline</h1>
+      <p>
+        Live product availability, prices, and enquiry submissions require an
+        internet connection. Enquiries cannot be sent while offline.
+      </p>
+      <p>
+        You can call <strong>Trilochan RCC (S.K. Gharat)</strong> directly or
+        retry once you are back online.
+      </p>
+      <div class="actions">
+        <a class="primary" href="tel:+919503920884">Call +91 9503920884</a>
+        <button class="outline" type="button" onclick="window.location.reload()">
+          Retry Connection
+        </button>
+      </div>
+    </main>
+  </body>
+</html>

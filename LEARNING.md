@@ -260,3 +260,37 @@ This phase turns the site into a simple, practical, customer-friendly platform u
 ### 10. Automated Testing
 - Unit & integration tests (`npm test` using Node v24's built-in `node:test`) verify slug generation, WhatsApp formatting, wall estimator messaging, security helpers, Zod schemas, multilingual dictionaries, and JSON-LD integrity.
 - End-to-end browser verification uses Playwright across viewports from `320px` to `2560px` to detect horizontal overflow, broken images, small mobile inputs, and broken interactions.
+
+---
+
+## Module 11: Advanced Animations, UX Feedback & Progressive Web Apps (PWA)
+
+### 1. CSS Transitions vs CSS Keyframes
+- **CSS Transitions** (`app/globals.css`, `.card-lift`) smoothly interpolate a property between two states (e.g., idle → hover). Wrapping hover lift inside `@media (hover: hover) and (pointer: fine)` prevents sticky hover states on touch screens.
+- **CSS Keyframes** (`@keyframes loader-slide`) run repeating animations purely on the GPU compositor using `transform: translateX(...)` — powering `BrandedLoader.tsx` and `NavigationProgress.tsx` with zero JavaScript per frame.
+
+### 2. Motion Animations & Animation Lifecycle
+- The root app wraps everything in `<MotionConfig reducedMotion="user">` (`components/layout/Providers.tsx`), so Motion automatically disables non-essential movement when a visitor enables reduced motion in their OS settings.
+- **`AnimatePresence`** lets components animate *out* before React unmounts them — used in `ToastProvider` (`hooks/useToast.tsx`), `BrandedLoader` (`components/ui/BrandedLoader.tsx`), `ScrollToTop` (`components/ui/ScrollToTop.tsx`), Quick Preview (`features/products/ProductCard.tsx`), and the mobile admin drawer (`features/admin/AdminShell.tsx`).
+- **Shared-element `layoutId`** (`components/layout/SiteHeader.tsx`): `<motion.span layoutId="nav-active-indicator" />` glides the active terracotta underline cleanly between desktop navigation links using a spring physics curve.
+
+### 3. Intersection Observer & Verified Animated Counters
+- `AnimatedCounter` (`components/ui/MotionPrimitives.tsx`) uses Motion's `useInView()` (powered by the browser's `IntersectionObserver` API) to start counting from `0` to real database totals (`totalProductsCount`, `categories.length`, `galleryPreview.length`) only once the strip scrolls into view.
+- If `useReducedMotionSafe()` returns `true`, it skips the `requestAnimationFrame` loop and shows the exact final number immediately.
+
+### 4. React State, Loading States, Suspense & Skeleton Loaders
+- Route-level `loading.tsx` files (`app/(marketing)/products/loading.tsx`, `app/admin/(dashboard)/loading.tsx`) work automatically with Next.js **Suspense** boundaries so visitors see layout-matched skeleton cards (`components/ui/Skeleton.tsx`) instead of blank white screens during navigation.
+- `NavigationProgress` listens to internal `<a>` clicks to show an instant terracotta progress bar until `usePathname()` / `useSearchParams()` updates.
+
+### 5. Toast Notifications
+- `ToastProvider` (`hooks/useToast.tsx`) exposes `useToast().showToast(message, tone)` via React Context. It uses `role="status"` and `aria-live="polite"` so screen readers announce feedback when items are added to the quotation basket, favourited, compared, copied, or submitted.
+
+### 6. Progressive Web App (PWA) & Safe Service Workers
+- **`app/manifest.ts`** generates `/manifest.webmanifest` so mobile users can add Trilochan RCC to their home screen in standalone mode.
+- **`public/offline.html`** honestly informs offline visitors that live availability and enquiry submissions require internet access, while still offering a direct `tel:+919503920884` button.
+- **`public/sw.js`** caches **only** public static assets (`/_next/static/`, `/images/products/`, `/icon.svg`, `/offline.html`). It explicitly **bypasses** `/admin`, `/api/`, `/auth`, non-`GET` requests, and external `*.supabase.co` origins so private admin pages and customer enquiries are never cached.
+
+### 7. Animation Performance & Accessibility
+- Animate **`transform`** and **`opacity`** only (GPU-composited; no layout thrashing).
+- Global `@media (prefers-reduced-motion: reduce)` rule in `app/globals.css` collapses CSS animation and transition durations to `0.01ms`.
+- Common mistakes to avoid: never block initial content behind an artificial splash timer, never use fake progress percentages, and never require hover to reveal essential buttons.

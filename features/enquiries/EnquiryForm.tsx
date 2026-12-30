@@ -7,6 +7,7 @@ import { CheckCircle2, MessageCircle, Send } from "lucide-react";
 import { enquirySchema, type EnquiryInput } from "@/lib/validation/schemas";
 import { useLanguage } from "@/hooks/useLanguage";
 import { Button, buttonClasses } from "@/components/ui/Button";
+import { useToast } from "@/hooks/useToast";
 import { buildProductEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
 interface EnquiryFormProps {
@@ -27,6 +28,7 @@ export function EnquiryForm({
   tone = "light",
 }: EnquiryFormProps) {
   const { t } = useLanguage();
+  const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [submittedProduct, setSubmittedProduct] = useState<string | null>(null);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
@@ -73,11 +75,19 @@ export function EnquiryForm({
         error?: string;
       };
       if (!response.ok || !result.ok) {
-        setServerError(result.error || t.form.errorFallback);
+        const msg = result.error || t.form.errorFallback;
+        setServerError(msg);
+        showToast(msg, "error");
         return;
       }
       setSubmittedProduct(values.product_name);
       setReferenceCode(result.reference_code ?? null);
+      showToast(
+        result.reference_code
+          ? `Enquiry submitted! Ref: ${result.reference_code}`
+          : "Enquiry submitted successfully!",
+        "success"
+      );
       reset({
         full_name: "",
         mobile: "",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Copy, Share2, UserPlus } from "lucide-react";
 import { buttonClasses } from "./Button";
+import { useToast } from "@/hooks/useToast";
 
 export function ContactQuickTools({
   phoneDisplay,
@@ -16,14 +17,17 @@ export function ContactQuickTools({
 }) {
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [sharedMsg, setSharedMsg] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   async function handleCopyPhone() {
     try {
       await navigator.clipboard.writeText(phoneDisplay);
       setCopiedPhone(true);
+      showToast(`Phone number copied: ${phoneDisplay}`, "success");
       setTimeout(() => setCopiedPhone(false), 2000);
     } catch {
       setCopiedPhone(false);
+      showToast("Could not copy number automatically", "error");
     }
   }
 
@@ -40,9 +44,11 @@ export function ContactQuickTools({
     try {
       await navigator.clipboard.writeText(url);
       setSharedMsg("Website link copied!");
+      showToast("Website link copied to clipboard", "info");
       setTimeout(() => setSharedMsg(null), 2200);
     } catch {
       setSharedMsg(null);
+      showToast("Could not copy link automatically", "error");
     }
   }
 

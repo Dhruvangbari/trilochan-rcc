@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
   Building2,
@@ -166,13 +167,24 @@ export function AdminShell({
       </aside>
 
       {/* Mobile / Tablet Slide-over Drawer */}
+      <AnimatePresence>
       {sidebarOpen ? (
         <div className="fixed inset-0 z-[100] flex lg:hidden">
-          <div
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
             className="absolute inset-0 bg-charcoal-950/70 backdrop-blur-[2px]"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative flex h-full w-72 max-w-[85vw] flex-col bg-surface-inverse pt-safe text-ink-inverse shadow-2xl">
+          <motion.aside
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative flex h-full w-72 max-w-[85vw] flex-col bg-surface-inverse pt-safe text-ink-inverse shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-charcoal-800 px-5 py-4">
               <div className="flex items-center gap-2.5">
                 <span className="h-2.5 w-2.5 bg-accent" aria-hidden="true" />
@@ -235,9 +247,10 @@ export function AdminShell({
                 </form>
               </div>
             </div>
-          </aside>
+          </motion.aside>
         </div>
       ) : null}
+      </AnimatePresence>
 
       {/* Main area */}
       <div className="flex min-w-0 flex-1 flex-col">

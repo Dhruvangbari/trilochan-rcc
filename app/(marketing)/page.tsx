@@ -48,6 +48,7 @@ export default async function HomePage() {
         galleryPreview={galleryPreview}
         projects={projects}
         wallProductOptions={wallProducts}
+        totalProductsCount={allProducts.length}
       />
     </>
   );

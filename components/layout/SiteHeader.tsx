@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import { ClipboardList, Menu, Phone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { publicNavItems } from "@/config/navigation";
@@ -17,6 +18,14 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
   const { t, locale } = useLanguage();
   const { totalCount, openDrawer } = useQuoteBag();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -33,7 +42,14 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
   }, [menuOpen]);
 
   return (
-    <header className="no-print sticky top-0 z-50 border-b border-border bg-surface pt-safe text-ink">
+    <header
+      className={cn(
+        "no-print sticky top-0 z-50 border-b pt-safe text-ink transition-all duration-200",
+        scrolled
+          ? "border-border-strong bg-surface/95 shadow-sm backdrop-blur-md"
+          : "border-border bg-surface"
+      )}
+    >
       <div className="container-site flex h-16 items-center justify-between gap-3 sm:h-[72px]">
         {/* Brand mark */}
         <Link
@@ -72,13 +88,18 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "whitespace-nowrap border-b-2 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "border-accent-accessible text-ink"
-                    : "border-transparent text-ink-secondary hover:text-ink"
+                  "relative whitespace-nowrap py-2 text-sm font-medium transition-colors",
+                  active ? "text-ink" : "text-ink-secondary hover:text-ink"
                 )}
               >
                 {t.nav[item.labelKey]}
+                {active ? (
+                  <motion.span
+                    layoutId="nav-active-indicator"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-accent-accessible"
+                  />
+                ) : null}
               </Link>
             );
           })}
