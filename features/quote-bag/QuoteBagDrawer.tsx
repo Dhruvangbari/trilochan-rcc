@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import {
   CheckCircle2,
   ClipboardList,
+  Link2,
   MessageCircle,
   Printer,
   Send,
@@ -13,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useQuoteBag } from "@/hooks/useQuoteBag";
+import { useToast } from "@/hooks/useToast";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { buildBulkEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -28,12 +30,13 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
     clearBag,
   } = useQuoteBag();
   const [note, setNote] = useState("");
+  const { showToast } = useToast();
   const [reqOpen, setReqOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [projectLocation, setProjectLocation] = useState("");
-  const [deliveryPref, setDeliveryPref] = useState("Confirm delivery / pickup");
+  const [deliveryPref, setDeliveryPref] = useState("Inspect at Boisar East shop");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [savedRef, setSavedRef] = useState<string | null>(null);
@@ -68,6 +71,16 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
   );
 
   const selectedSlugs = Array.from(new Set(items.map((i) => i.slug))).join(",");
+
+  async function handleCopyShareLink() {
+    const shareUrl = `${window.location.origin}/catalogue?items=${encodeURIComponent(selectedSlugs)}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("Shareable product list link copied!", "success");
+    } catch {
+      showToast("Could not copy automatically — open PDF List to share.", "info");
+    }
+  }
   const summaryText = items
     .map(
       (i) =>
@@ -144,10 +157,10 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                 <ClipboardList className="h-5 w-5 text-accent-accessible" aria-hidden="true" />
                 <div>
                   <h2 className="font-display text-lg font-bold text-ink">
-                    Quotation Basket
+                    Visit Shortlist &amp; Enquiry
                   </h2>
                   <p className="text-xs text-ink-muted">
-                    {items.length} {items.length === 1 ? "product" : "products"} · No login needed
+                    {items.length} {items.length === 1 ? "product" : "products"} saved to inspect · No login needed
                   </p>
                 </div>
               </div>
@@ -257,14 +270,14 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                       htmlFor="basket-general-note"
                       className="mb-1 block text-xs font-medium text-ink-secondary"
                     >
-                      Location or Delivery Notes (Optional)
+                      Project or Visit Notes (Optional)
                     </label>
                     <textarea
                       id="basket-general-note"
                       rows={2}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="e.g., Boisar East site location…"
+                      placeholder="e.g., Planning to visit Saturday morning…"
                       className="w-full border border-border-strong bg-canvas px-3 py-2 text-base text-ink sm:text-sm"
                     />
                   </div>
@@ -415,15 +428,27 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                     PDF List
                   </Link>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearBag}
-                  className="min-h-10 w-full text-ink-muted"
-                >
-                  Clear Basket
-                </Button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyShareLink()}
+                    className={buttonClasses({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-10 w-full font-sans text-xs tracking-normal normal-case",
+                    })}
+                  >
+                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Copy Shareable Product List Link
+                  </button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearBag}
+                    className="min-h-10 w-full text-ink-muted"
+                  >
+                    Clear Shortlist
+                  </Button>
               </div>
             ) : null}
           </motion.aside>

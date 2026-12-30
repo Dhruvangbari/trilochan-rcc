@@ -23,10 +23,11 @@ export function GoogleReviewsSection({ settings }: { settings: SiteSettings }) {
           Customer Reviews
         </h2>
         <p className="mx-auto mt-2.5 max-w-xl text-sm leading-6 text-ink-secondary">
-          We never display fake ratings or invented testimonials.{" "}
+          We only share authentic feedback from real visitors — never fake
+          ratings or invented testimonials.{" "}
           {hasReviewUrl
             ? "Have you visited Trilochan RCC? Share your honest experience on Google."
-            : "Once our Google Business Profile review link is connected in Admin Settings, customers can leave and browse genuine reviews right here."}
+            : "Visit our Google Maps listing for location details, directions, and genuine customer feedback."}
         </p>
 
         <div className="mt-6 flex flex-wrap justify-center gap-3">

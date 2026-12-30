@@ -30,7 +30,7 @@ export function VideoGalleryClient({ videos }: { videos: ProductVideo[] }) {
     return (
       <EmptyState
         title="Product videos coming soon"
-        description="We only publish real Trilochan RCC demonstration, showroom, and manufacturing videos uploaded by the owner. Browse our real photo gallery or 3D showroom meanwhile."
+        description="Real demonstration, showroom, and casting-yard videos are being prepared. Explore our photo gallery or interactive 3D showroom meanwhile."
         action={
           <div className="flex flex-wrap justify-center gap-3">
             <Link

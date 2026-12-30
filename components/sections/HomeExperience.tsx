@@ -531,8 +531,27 @@ export function HomeExperience({
               <p className="mt-2 text-sm leading-6 text-ink-secondary">
                 {tourLocationsCount > 0
                   ? `Explore ${tourLocationsCount} real panoramic view${tourLocationsCount === 1 ? "" : "s"} captured at our shop with drag, zoom, and hotspot markers.`
-                  : "Browse authentic yard photos today. Owner-captured 360° panoramic scenes can be uploaded anytime in Admin without any fake imagery."}
+                  : "Browse authentic photos from our casting yard in Boisar East. Full 360° panoramic scenes will appear here as they are captured."}
               </p>
+              {galleryPreview.length >= 2 ? (
+                <div className="mt-4 grid grid-cols-2 gap-2.5">
+                  {galleryPreview.slice(0, 2).map((img) => (
+                    <div
+                      key={img.id}
+                      className="relative aspect-[16/10] overflow-hidden rounded-sm border border-border bg-surface-muted"
+                    >
+                      <SafeImage
+                        src={img.url}
+                        alt={img.alt_text || img.title}
+                        fill
+                        loading="lazy"
+                        sizes="(max-width: 1024px) 45vw, 22vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -667,7 +686,7 @@ export function HomeExperience({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
-              Physical shop — no online checkout
+              Inspect quality in person
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
@@ -726,7 +745,7 @@ export function HomeExperience({
           <div className="lg:col-span-8">
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent-accessible uppercase">
               <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-              Physical Shop · No Delivery / Checkout
+              Visit Our Boisar East Shop
             </p>
             <h2 className="text-display-fluid mt-2 font-display font-bold text-ink">
               Plan Your Visit to Boisar East
@@ -772,6 +791,7 @@ export function HomeExperience({
                 alt="QR code to open the Trilochan RCC Visit Page"
                 width={148}
                 height={148}
+                loading="lazy"
                 className="h-36 w-36"
               />
             </div>

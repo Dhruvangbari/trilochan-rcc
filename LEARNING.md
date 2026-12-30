@@ -365,3 +365,35 @@ Unlike DOM elements, an HTML5 `<canvas>` draws pixels directly via `CanvasRender
 - Migration [0004_immersive_showroom.sql](file:///d:/TriLochan/supabase/migrations/0004_immersive_showroom.sql) links `tour_hotspots.location_id` to `tour_locations.id` (`ON DELETE CASCADE`) so deleting a panorama automatically removes orphan pins.
 - Media uploads go through [route.ts](file:///d:/TriLochan/app/api/admin/upload/route.ts), which validates magic bytes (`glTF` for `.glb`, `ftyp` for `.mp4`, EBML for `.webm`, and image headers for PNG/JPEG/WebP) before writing to the `showroom-media` bucket (25 MB limit).
 - Date-bounded **feature flags** power `campaigns`: [CampaignBanner.tsx](file:///d:/TriLochan/components/ui/CampaignBanner.tsx) automatically renders only when `is_enabled` is true and `start_date <= today <= end_date`.
+
+
+---
+
+## Module 14 — Public Launch, Permissions, Core Web Vitals & Security Audits
+
+### 1. Vercel Deployment Protection (Production vs Preview)
+- Vercel projects can lock URLs behind **Vercel Authentication (SSO)**. The default `all_except_custom_domains` setting protects even the production `.vercel.app` domain — causing real customers to see a Vercel login wall!
+- **Best-practice launch setting:** `ssoProtection.deploymentType = "preview"`.
+  - Ordinary customers open `https://trilochan-rcc.vercel.app` with **HTTP 200** and zero sign-in.
+  - Pull-request / branch **Preview deployments** stay private behind Vercel SSO.
+  - Application-level admin routes (`/admin/*`, `/api/admin/*`) remain strictly protected by Supabase Auth + `public.is_admin()`.
+
+### 2. Least-Privilege Browser `Permissions-Policy`
+Set in [next.config.ts](file:///d:/TriLochan/next.config.ts):
+```ts
+Permissions-Policy: camera=(), microphone=(self), geolocation=(), browsing-topics=()
+```
+- **`microphone=(self)`** is required so Chrome/Safari allow the Web Speech API inside [VoiceSearchButton.tsx](file:///d:/TriLochan/features/products/VoiceSearchButton.tsx) (still gated on explicit button click!).
+- **`camera=()`** stays restricted because our AR links hand off to native OS viewers (**iOS Quick Look** `rel="ar"` and **Android Scene Viewer**) and Garden Studio uploads photos via the OS file picker — **no `getUserMedia` video stream is needed**.
+
+### 3. Core Web Vitals & Heavy Module Isolation
+- **LCP (Largest Contentful Paint):** Above-the-fold hero photos in [HomeExperience.tsx](file:///d:/TriLochan/components/sections/HomeExperience.tsx) use `priority`, while below-the-fold gallery/QR/video assets use `loading="lazy"` and `preload="none"`.
+- **CLS (Cumulative Layout Shift):** Every image and canvas container declares explicit aspect ratios (`aspect-[4/3]`, `aspect-[900/520]`, fixed `width`/`height` on QR SVG).
+- **INP (Interaction to Next Paint) & Bundle Size:** Three.js (`ShowroomCanvas`, `PanoramaCanvas`) is loaded via `next/dynamic(..., { ssr: false })` only on `/showroom` and `/virtual-tour` — **never downloaded on the homepage!**
+
+### 4. Production Debugging & Anonymous Security Testing
+- **Anonymous public access check:** Fetch key routes with zero cookies or bypass tokens (`Invoke-WebRequest -MaximumRedirection 0`) to verify public routes return `HTTP 200`, `/api/admin/*` returns `HTTP 401`, and `/admin/enquiries` redirects (`HTTP 307`) to `/admin/login`.
+- **Direct database RLS check:** Run a rolled-back SQL block under `SET LOCAL ROLE anon` to confirm:
+  - `enquiries`, `visit_enquiries`, and `analytics_events` return **0 rows** anonymously.
+  - `INSERT INTO public.products` throws `insufficient_privilege`.
+- **Security Advisors review:** Verify every `SECURITY DEFINER` function (`is_admin()`, `track_enquiry_status()`) pins `SET search_path TO 'public'` and leaks zero private PII.

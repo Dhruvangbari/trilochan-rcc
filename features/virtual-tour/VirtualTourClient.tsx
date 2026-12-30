@@ -74,10 +74,10 @@ export function VirtualTourClient({
                 360° Panoramic Tour Photos Coming Soon
               </h2>
               <p className="mt-1.5 text-sm leading-6 text-ink-secondary">
-                We only publish authentic 360° equirectangular photographs captured
+                We only publish authentic 360° panoramic photographs captured
                 inside our actual Boisar East shop and casting yard — never fake or
-                generated scenes. While panoramic photos are being added by the
-                owner, browse our real yard photographs below or visit us in person.
+                generated scenes. While panoramic photos are being prepared,
+                browse our real yard photographs below or visit us in person.
               </p>
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <a

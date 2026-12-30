@@ -89,3 +89,35 @@ Because public sign-up is disabled for security:
 2. Click the three dots (`...`) next to the admin email → choose **Send Password Recovery** (or ask your developer to reset it inside Supabase).
 3. Set a new strong password (at least 12 characters with letters, numbers, and symbols).
 4. Log back in at `/admin/login`.
+
+
+---
+
+## 9. Digital Showroom Assets & Shop Launch Setup
+
+Use the admin sidebar on your phone or computer to add authentic media anytime:
+
+1. **360° Shop Panoramas (`/admin/virtual-tour`)**
+   - Capture 2:1 equirectangular JPEG/WebP photos of your shop yard.
+   - Upload each area, add a name, and optionally attach clickable **Hotspot Pins** linking to products or other areas.
+2. **Product Videos & Drone Footage (`/admin/videos`)**
+   - Upload short **MP4** or **WebM** clips (**max 25 MB**) or paste a hosted video URL. Choose *Horizontal (16:9)* or *Vertical Reel (9:16)* and link an optional product slug.
+3. **Accurate 3D Models & Verified Dimensions (`/admin/3d-assets`)**
+   - Upload scale-accurate **GLB / GLTF** (Android & web 3D) and optional **USDZ** (iPhone Quick Look AR) files (**max 25 MB**).
+   - Enter verified **Height, Width, Depth, Diameter (cm)** and **Weight (kg)** — these power both AR placement and the `/compare` page.
+   - Only enable **AR placement** once an authorized model file is attached.
+4. **Manufacturing Photographs (`/admin/manufacturing`)**
+   - Add factual process steps (moulds, casting, finishing, inspection) with real photos from your yard.
+5. **Product Stories (`/admin/stories`)**
+   - Upload circular highlight photos or short muted video clips linking straight to products.
+6. **Festival Themes & Offers (`/admin/campaigns`)**
+   - Set start and end dates for genuine in-store offers or festival greetings — banners hide automatically after the end date.
+7. **Google Business Profile & Shop Hours (`/admin/settings`)**
+   - Paste your verified **Google Review URL** and **Google Business Profile / Maps URL**.
+   - Keep your verified address, phone (`+91 9503920884`), and **Working Hours** updated so customers see accurate visit details.
+8. **Shop Visit Enquiries (`/admin/visits`) & Analytics (`/admin/analytics`)**
+   - Follow up on customer visit notes submitted from `/visit` (remember: visit enquiries are NOT confirmed appointments until you call/message the customer).
+   - Check aggregated daily/weekly/monthly views and outbound Call/WhatsApp/Directions clicks under **Analytics**.
+9. **Vercel Public Access vs Preview Protection**
+   - Production (`https://trilochan-rcc.vercel.app`) is publicly open to all customers without a Vercel login.
+   - Preview deployments remain protected by Vercel SSO so internal test links stay private.
