@@ -1,13 +1,13 @@
 export interface NavItem {
   href: string;
-  labelKey: "home" | "products" | "estimator" | "bulkOrder" | "about" | "contact";
+  labelKey: "home" | "showroom" | "products" | "gallery" | "about" | "contact";
 }
 
 export const publicNavItems: NavItem[] = [
   { href: "/", labelKey: "home" },
+  { href: "/showroom", labelKey: "showroom" },
   { href: "/products", labelKey: "products" },
-  { href: "/estimator", labelKey: "estimator" },
-  { href: "/bulk-order", labelKey: "bulkOrder" },
+  { href: "/gallery", labelKey: "gallery" },
   { href: "/about", labelKey: "about" },
   { href: "/contact", labelKey: "contact" },
 ];

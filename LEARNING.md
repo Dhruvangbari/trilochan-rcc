@@ -294,3 +294,31 @@ This phase turns the site into a simple, practical, customer-friendly platform u
 - Animate **`transform`** and **`opacity`** only (GPU-composited; no layout thrashing).
 - Global `@media (prefers-reduced-motion: reduce)` rule in `app/globals.css` collapses CSS animation and transition durations to `0.01ms`.
 - Common mistakes to avoid: never block initial content behind an artificial splash timer, never use fake progress percentages, and never require hover to reveal essential buttons.
+
+---
+
+## Module 12: Three.js, React Three Fiber, WebGL & 3D Virtual Showroom
+
+### 1. Why React Three Fiber (R3F) + Three.js?
+- **Three.js** is a JavaScript library that builds 3D scenes (meshes, lights, cameras, materials) and renders them using **WebGL** on the user's GPU.
+- **React Three Fiber** (`@react-three/fiber`) lets us declare Three.js objects as normal React components (`<mesh>`, `<boxGeometry>`, `<meshStandardMaterial>`), keeping 3D state in sync with React UI controls like finish swatches and wall bay sliders.
+
+### 2. 3D Coordinate System, Geometry & Meshes
+- In Three.js, **Y is up**, **X is left/right**, and **Z points toward the viewer**.
+- Every visible object is a **Mesh** = **Geometry** (the 3D shape vertices) + **Material** (how light reflects off the surface):
+  - `LatheGeometry` (`features/showroom/ShowroomModels.tsx`) spins a 2D curve of `(radius, height)` points 360° around the Y-axis to form cement pots and pedestal urns.
+  - `BoxGeometry` builds garden benches, chamber covers, jali bars, and compound wall planks/pillars.
+
+### 3. Procedural Concrete Textures & Lighting
+- Instead of downloading heavy external texture images, `useConcreteBumpTexture()` draws subtle speckled concrete grain onto an offscreen HTML `<canvas>` and wraps it in a `THREE.CanvasTexture`.
+- `bumpMap` + `roughness={0.82–0.90}` makes concrete look matte and tactile rather than shiny plastic.
+- Lighting combines a soft `ambientLight`, a shadow-casting key `directionalLight`, a subtle cool rim light, and `@react-three/drei`'s `<ContactShadows />` to ground each product on the floor.
+
+### 4. Camera Controls & Responsive 3D Rendering
+- `<OrbitControls />` handles mouse drag rotation, scroll zoom, touch drag, and pinch-to-zoom with damping (`enableDamping`) and `maxPolarAngle` so the camera never clips below the floor.
+- `dpr={[1, 1.75]}` caps pixel density on ultra-high-DPI screens to keep mobile GPUs smooth and cool.
+
+### 5. Performance: Lazy Loading & WebGL Fallback
+- `VirtualShowroomClient.tsx` loads `ShowroomCanvas` via **`next/dynamic(..., { ssr: false })`**, so **zero Three.js bytes** download on the homepage or other routes!
+- `detectWebGLSupport()` + `CanvasErrorBoundary` gracefully fall back to the **real product photograph** on devices without WebGL.
+- Every 3D model in `/showroom` is explicitly labeled **"Approximate 3D Preview — Illustrative Only"** with a one-tap toggle to compare against the real yard photograph.

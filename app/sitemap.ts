@@ -5,9 +5,9 @@ import { getProducts } from "@/services/data-service";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     "",
+    "/showroom",
     "/products",
     "/projects",
-    "/track",
     "/estimator",
     "/bulk-order",
     "/catalogue",

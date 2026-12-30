@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import {
   ArrowRight,
+  Box,
   Building2,
   CheckCircle2,
   Clock,
@@ -11,7 +12,6 @@ import {
   MessageCircle,
   Navigation,
   Phone,
-  Search,
   ShieldCheck,
   Smile,
   Truck,
@@ -21,7 +21,6 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { buttonClasses } from "@/components/ui/Button";
 import { FaqAccordion } from "@/components/ui/FaqAccordion";
 import { ContactQuickTools } from "@/components/ui/ContactQuickTools";
-import { DeliveryChecker } from "@/components/ui/DeliveryChecker";
 import { AnalyticsPing } from "@/components/ui/AnalyticsPing";
 import { AnimatedCounter, SectionReveal } from "@/components/ui/MotionPrimitives";
 import { ProductCard } from "@/features/products/ProductCard";
@@ -83,7 +82,7 @@ export function HomeExperience({
   );
   const intro = pickLocalized(
     locale,
-    settings.business_intro,
+    "Discover our cement and RCC products in Boisar. Visit our shop to experience the quality in person.",
     settings.business_intro_mr,
     settings.business_intro_hi
   );
@@ -117,7 +116,7 @@ export function HomeExperience({
             </p>
 
             <h1 className="text-hero-fluid mt-4 font-display font-bold tracking-tight text-ink">
-              {heroHeadline}
+              {locale === "en" ? "Explore Concrete. Experience Quality." : heroHeadline}
             </h1>
 
             <p className="mt-3 font-devanagari text-base font-medium text-accent-accessible sm:text-lg">
@@ -128,41 +127,44 @@ export function HomeExperience({
               {intro}
             </p>
 
-            {/* Primary buttons: View Products, Get a Quote, Call Now, WhatsApp */}
+            {/* Primary buttons: Explore 3D Showroom, View Real Products, Visit Our Shop, Contact Owner */}
             <div className="mt-7 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
               <Link
-                href="/products"
+                href="/showroom"
                 className={buttonClasses({
                   variant: "primary",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                {t.common.viewProducts}
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Explore 3D Showroom
               </Link>
 
               <Link
-                href="/contact"
+                href="/products"
                 className={buttonClasses({
                   variant: "dark",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                {t.common.getQuote}
+                View Real Products
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
 
               <a
-                href={`tel:${settings.phone_e164}`}
+                href={settings.google_maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                <Phone className="h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
-                {t.common.callNow}
+                <Navigation className="h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
+                Visit Our Shop
               </a>
 
               <a
@@ -176,7 +178,7 @@ export function HomeExperience({
                 })}
               >
                 <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t.common.enquireWhatsApp}
+                Contact Owner
               </a>
             </div>
           </motion.div>
@@ -633,45 +635,91 @@ export function HomeExperience({
         </div>
       </section>
 
-      {/* 8b. Delivery Checker & Enquiry Tracking Utility Band */}
-      <section className="border-b border-border bg-canvas py-10 sm:py-12">
-        <div className="container-site grid gap-5 lg:grid-cols-2">
-          <DeliveryChecker
-            whatsappNumber={settings.whatsapp_number}
-            phoneE164={settings.phone_e164}
-          />
-          <div className="flex flex-col justify-between rounded-sm border border-border bg-surface p-5 sm:p-6">
-            <div>
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-charcoal-900 text-white">
-                  <Search className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-display text-lg font-bold text-ink">
-                    Already Submitted an Enquiry?
-                  </h3>
-                  <p className="mt-1 text-sm text-ink-secondary">
-                    Enter your reference code (e.g.{" "}
-                    <code className="rounded bg-surface-muted px-1 py-0.5 font-mono text-xs text-ink">
-                      TRCC-2026-XXXX
-                    </code>
-                    ) to check live status updates from our team.
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="mt-5">
+      {/* 8b. Featured 3D Virtual Showroom Callout (Physical Shop Focus) */}
+      <section className="border-b border-border bg-canvas py-12 sm:py-16">
+        <div className="container-site grid items-center gap-8 rounded-sm border border-border-strong bg-surface p-6 sm:p-10 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent-accessible uppercase">
+              <Box className="h-4 w-4" aria-hidden="true" />
+              Interactive 3D Showroom
+            </p>
+            <h2 className="text-display-fluid mt-2 font-display font-bold text-ink">
+              Rotate Products in 360°, Then Visit Our Shop
+            </h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base">
+              Preview cement pots, pedestal planters, garden benches, compound
+              walls, chamber covers, and cement jali panels interactively in our
+              digital showroom — and switch anytime to real yard photographs.
+              We do not offer online checkout or delivery; visit Boisar East to
+              experience quality in person.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/track"
+                href="/showroom"
                 className={buttonClasses({
-                  variant: "dark",
-                  size: "md",
-                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                  variant: "primary",
+                  size: "lg",
+                  className: "min-h-12 font-sans text-sm tracking-normal normal-case",
                 })}
               >
-                Track Enquiry Status
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <Box className="h-4 w-4" aria-hidden="true" />
+                Launch 3D Showroom
               </Link>
+              <a
+                href={settings.google_maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses({
+                  variant: "outline",
+                  size: "lg",
+                  className: "min-h-12 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <Navigation className="h-4 w-4" aria-hidden="true" />
+                Get Directions
+              </a>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-border bg-surface-muted">
+              <SafeImage
+                src="/images/products/cement-pots-spiral-and-fluted-red-set.webp"
+                alt="Spiral and fluted cement pots"
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 45vw, 20vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-border bg-surface-muted">
+              <SafeImage
+                src="/images/products/decorative-pedestal-urn-planter-red-yellow-closeup.webp"
+                alt="Decorative pedestal urn planter"
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 45vw, 20vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-border bg-surface-muted">
+              <SafeImage
+                src="/images/products/rcc-garden-benches-slatted-red-pair.webp"
+                alt="RCC garden benches"
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 45vw, 20vw"
+                className="object-cover"
+              />
+            </div>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-sm border border-border bg-surface-muted">
+              <SafeImage
+                src="/images/products/cement-jali-panels-geometric-x-pattern.webp"
+                alt="Cement jali panels"
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 45vw, 20vw"
+                className="object-cover"
+              />
             </div>
           </div>
         </div>

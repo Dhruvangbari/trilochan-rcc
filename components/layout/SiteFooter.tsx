@@ -68,10 +68,10 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               </li>
               <li>
                 <Link
-                  href="/track"
+                  href="/estimator"
                   className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
                 >
-                  Track Enquiry
+                  Wall Preview
                 </Link>
               </li>
               <li>

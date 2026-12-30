@@ -353,3 +353,118 @@ export const quotationSchema = z.object({
 });
 
 export type QuotationInput = z.infer<typeof quotationSchema>;
+
+export const stockMovementTypeSchema = z.enum([
+  "received",
+  "issued",
+  "damaged",
+  "reserved",
+  "released",
+  "adjustment",
+]);
+
+export const inventorySchema = z.object({
+  product_id: z.string().trim().optional().nullable(),
+  sku: z.string().trim().min(2, "SKU is required.").max(64),
+  item_name: z.string().trim().min(2, "Item name is required.").max(160),
+  variant_label: z.string().trim().max(120).optional().nullable(),
+  available_qty: z.coerce.number().int().min(0).max(1000000).default(0),
+  reserved_qty: z.coerce.number().int().min(0).max(1000000).default(0),
+  reorder_threshold: z.coerce.number().int().min(0).max(1000000).default(5),
+  is_made_to_order: z.boolean().default(true),
+  unit_label: z.string().trim().min(1).max(24).default("pcs"),
+  notes: z.string().trim().max(500).optional().nullable(),
+});
+
+export type InventoryInput = z.infer<typeof inventorySchema>;
+
+export const stockAdjustmentSchema = z.object({
+  inventory_id: z.string().trim().min(1),
+  movement_type: stockMovementTypeSchema,
+  quantity: z.coerce.number().int().min(1, "Quantity must be at least 1.").max(1000000),
+  reason: z.string().trim().max(300).optional().nullable(),
+});
+
+export const customerSegmentSchema = z.enum([
+  "homeowner",
+  "contractor",
+  "builder",
+  "society",
+  "industrial",
+  "landscaper",
+  "other",
+]);
+
+export const customerSchema = z.object({
+  full_name: z.string().trim().min(2, "Customer name is required.").max(140),
+  company_name: z.string().trim().max(140).optional().nullable(),
+  phone: z.string().trim().min(8, "Enter a valid phone number.").max(25),
+  email: z
+    .string()
+    .trim()
+    .email("Enter a valid email.")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  segment: customerSegmentSchema.default("homeowner"),
+  location: z.string().trim().max(200).optional().nullable(),
+  notes: z.string().trim().max(1500).optional().nullable(),
+  next_follow_up_date: z.string().trim().max(20).optional().nullable(),
+});
+
+export type CustomerInput = z.infer<typeof customerSchema>;
+
+export const orderStatusSchema = z.enum([
+  "confirmed",
+  "in_production",
+  "ready_for_dispatch",
+  "dispatched",
+  "completed",
+  "cancelled",
+]);
+
+export const paymentStatusSchema = z.enum(["unpaid", "partial", "paid", "refunded"]);
+
+export const orderSchema = z.object({
+  quotation_id: z.string().trim().optional().nullable(),
+  customer_id: z.string().trim().optional().nullable(),
+  customer_name: z.string().trim().min(2, "Customer name is required.").max(140),
+  customer_phone: z.string().trim().min(8, "Enter a valid phone number.").max(25),
+  customer_email: z
+    .string()
+    .trim()
+    .email("Enter a valid email.")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
+  project_location: z.string().trim().max(200).optional().nullable(),
+  items: z.array(quotationItemSchema).min(1, "Add at least one item."),
+  subtotal: z.coerce.number().min(0).max(999999999).default(0),
+  discount_amount: z.coerce.number().min(0).max(999999999).default(0),
+  transport_charge: z.coerce.number().min(0).max(999999999).default(0),
+  tax_amount: z.coerce.number().min(0).max(999999999).default(0),
+  paid_amount: z.coerce.number().min(0).max(999999999).default(0),
+  payment_status: paymentStatusSchema.default("unpaid"),
+  order_status: orderStatusSchema.default("confirmed"),
+  delivery_info: z.string().trim().max(400).optional().nullable(),
+  internal_notes: z.string().trim().max(1500).optional().nullable(),
+});
+
+export type OrderInput = z.infer<typeof orderSchema>;
+
+export const invoiceSchema = z.object({
+  order_id: z.string().trim().optional().nullable(),
+  customer_name: z.string().trim().min(2).max(140),
+  customer_phone: z.string().trim().min(8).max(25),
+  business_gstin: z.string().trim().max(24).optional().nullable(),
+  customer_gstin: z.string().trim().max(24).optional().nullable(),
+  tax_label: z.string().trim().max(60).optional().nullable(),
+  subtotal: z.coerce.number().min(0).max(999999999),
+  discount_amount: z.coerce.number().min(0).max(999999999).default(0),
+  transport_charge: z.coerce.number().min(0).max(999999999).default(0),
+  tax_amount: z.coerce.number().min(0).max(999999999).default(0),
+  payment_details: z.string().trim().max(400).optional().nullable(),
+  terms: z.string().trim().max(800).optional().nullable(),
+});
+
+export type InvoiceInput = z.infer<typeof invoiceSchema>;

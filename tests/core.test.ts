@@ -35,6 +35,7 @@ import {
   buildLocalBusinessJsonLd,
 } from "../lib/seo/json-ld";
 import { createInitialDemoDatabase } from "../services/demo-seed";
+import { SHOWROOM_ENVIRONMENTS, SHOWROOM_ITEMS } from "../features/showroom/showroom-catalog";
 
 describe("slugify", () => {
   it("converts product names into safe lowercase slugs", () => {
@@ -264,5 +265,14 @@ describe("Upgrade helpers & validation", () => {
       }).success,
       true
     );
+  });
+
+  it("exposes all 7 3D showroom categories with real product photos", () => {
+    assert.equal(SHOWROOM_ITEMS.length, 7);
+    assert.ok(SHOWROOM_ENVIRONMENTS.length >= 4);
+    for (const item of SHOWROOM_ITEMS) {
+      assert.ok(item.realPhotoUrl.startsWith("/images/products/"));
+      assert.ok(item.finishes.length >= 2);
+    }
   });
 });

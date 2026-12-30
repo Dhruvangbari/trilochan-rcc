@@ -295,3 +295,131 @@ export interface TranslationRecord {
 }
 
 export type DataSourceMode = "supabase" | "demo";
+
+export type StockMovementType =
+  | "received"
+  | "issued"
+  | "damaged"
+  | "reserved"
+  | "released"
+  | "adjustment";
+
+export interface InventoryItem {
+  id: string;
+  product_id: string | null;
+  sku: string;
+  item_name: string;
+  variant_label: string | null;
+  available_qty: number;
+  reserved_qty: number;
+  reorder_threshold: number;
+  is_made_to_order: boolean;
+  unit_label: string;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StockMovement {
+  id: string;
+  inventory_id: string;
+  movement_type: StockMovementType;
+  quantity: number;
+  previous_available: number;
+  new_available: number;
+  reason: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export type CustomerSegment =
+  | "homeowner"
+  | "contractor"
+  | "builder"
+  | "society"
+  | "industrial"
+  | "landscaper"
+  | "other";
+
+export interface CustomerProfile {
+  id: string;
+  full_name: string;
+  company_name: string | null;
+  phone: string;
+  email: string | null;
+  segment: CustomerSegment;
+  location: string | null;
+  notes: string | null;
+  next_follow_up_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PaymentStatus = "unpaid" | "partial" | "paid" | "refunded";
+export type OrderStatus =
+  | "confirmed"
+  | "in_production"
+  | "ready_for_dispatch"
+  | "dispatched"
+  | "completed"
+  | "cancelled";
+
+export interface OrderRecord {
+  id: string;
+  order_number: string;
+  quotation_id: string | null;
+  customer_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  customer_email: string | null;
+  project_location: string | null;
+  items: QuotationItem[];
+  subtotal: number;
+  discount_amount: number;
+  transport_charge: number;
+  tax_amount: number;
+  total_amount: number;
+  paid_amount: number;
+  payment_status: PaymentStatus;
+  order_status: OrderStatus;
+  delivery_info: string | null;
+  internal_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  invoice_number: string;
+  order_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  business_gstin: string | null;
+  customer_gstin: string | null;
+  tax_label: string | null;
+  subtotal: number;
+  discount_amount: number;
+  transport_charge: number;
+  tax_amount: number;
+  final_amount: number;
+  payment_details: string | null;
+  terms: string | null;
+  issued_at: string;
+  created_at: string;
+}
+
+export interface BusinessAnalyticsReport {
+  totalEnquiries: number;
+  totalQuotations: number;
+  quotedTotalAmount: number;
+  confirmedOrdersCount: number;
+  confirmedOrdersValue: number;
+  actualReceivedPayments: number;
+  outstandingPayments: number;
+  lowStockCount: number;
+  followUpsDueCount: number;
+  totalCustomers: number;
+  conversionRatePct: number;
+  ordersByMonth: Array<{ month: string; orders: number; value: number }>;
+  enquiriesByCategory: Array<{ category: string; count: number }>;
+}

@@ -4,11 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  BarChart3,
   BookOpen,
+  Boxes,
   Building2,
   Calculator,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   FolderTree,
@@ -18,9 +21,11 @@ import {
   Menu,
   MessageSquareText,
   Package,
+  QrCode,
   Settings2,
   ShieldAlert,
   Truck,
+  Users,
   X,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -31,12 +36,17 @@ import type { DataSourceMode } from "@/types/database";
 
 const iconMap = {
   LayoutDashboard,
+  BarChart3,
   Package,
   FolderTree,
+  Boxes,
+  ClipboardCheck,
   Building2,
   FileText,
+  Users,
   MessageSquareText,
   Truck,
+  QrCode,
   Calculator,
   BookOpen,
   Images,

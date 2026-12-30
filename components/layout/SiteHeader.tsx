@@ -212,10 +212,10 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
             </Link>
 
             <Link
-              href="/track"
+              href="/estimator"
               className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
             >
-              Track Enquiry
+              Wall Preview
             </Link>
 
             <Link
