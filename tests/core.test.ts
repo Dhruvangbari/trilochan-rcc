@@ -28,8 +28,14 @@ import {
   productSchema,
   projectSchema,
   quotationSchema,
-  serviceablePincodeSchema,
 } from "../lib/validation/schemas";
+import {
+  campaignSchema,
+  product3DAssetSchema,
+  storySchema,
+  visitEnquirySchema,
+} from "../lib/validation/showroom-schemas";
+import { getShopOpenStatus } from "../lib/utils/shop-hours";
 import {
   buildBreadcrumbJsonLd,
   buildLocalBusinessJsonLd,
@@ -238,16 +244,56 @@ describe("Upgrade helpers & validation", () => {
     assert.equal(getTrackingStatusLabel("completed"), "Completed");
   });
 
-  it("validates projects, quotations, and Indian PIN codes strictly", () => {
+  it("validates projects, quotations, and showroom schemas strictly", () => {
     assert.equal(getProjectCategoryLabel("compound_wall"), "Compound Wall");
     assert.equal(
-      serviceablePincodeSchema.safeParse({ pincode: "401501", area: "Boisar East" }).success,
+      visitEnquirySchema.safeParse({
+        full_name: "Amit Patil",
+        mobile: "+91 9503920884",
+        preferred_date: "2027-01-15",
+        products_to_inspect: "Cement Pots",
+      }).success,
       true
     );
     assert.equal(
-      serviceablePincodeSchema.safeParse({ pincode: "01234", area: "Bad" }).success,
+      visitEnquirySchema.safeParse({
+        full_name: "Bot",
+        mobile: "+91 9503920884",
+        website: "https://spam.example",
+      }).success,
       false
     );
+    assert.equal(
+      campaignSchema.safeParse({
+        name: "Diwali Display",
+        theme: "diwali",
+        banner_text: "Festive planter collection at Boisar East",
+        start_date: "2026-10-01",
+        end_date: "2026-11-15",
+        is_enabled: true,
+      }).success,
+      true
+    );
+    assert.equal(
+      storySchema.safeParse({
+        category: "Cement Pots",
+        title: "Fresh red pots batch",
+        media_type: "image",
+        media_url: "/images/products/cement-pots-spiral-and-fluted-red-set.webp",
+      }).success,
+      true
+    );
+    assert.equal(
+      product3DAssetSchema.safeParse({
+        product_slug: "cement-pot-spiral",
+        glb_url: "https://example.com/model.glb",
+        height_cm: "45",
+        ar_enabled: true,
+      }).success,
+      true
+    );
+    assert.equal(getShopOpenStatus(null), null);
+    assert.equal(getShopOpenStatus({}), null);
     assert.equal(
       projectSchema.safeParse({
         title: "Sample Wall",

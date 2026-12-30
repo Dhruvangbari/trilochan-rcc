@@ -37,6 +37,7 @@ export default async function MarketingLayout({
       <MobileActionBar
         phoneE164={settings.phone_e164}
         whatsappNumber={settings.whatsapp_number}
+        mapsUrl={settings.google_maps_url}
       />
       <QuoteBagDrawer whatsappNumber={settings.whatsapp_number} />
     </div>

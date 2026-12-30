@@ -276,11 +276,11 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                         Saved! Reference: <span className="font-mono">{savedRef}</span>
                       </p>
                       <Link
-                        href="/track"
+                        href="/visit"
                         onClick={closeDrawer}
                         className="mt-1 inline-block underline"
                       >
-                        Track status →
+                        Plan a shop visit →
                       </Link>
                     </div>
                   ) : null}
@@ -329,9 +329,8 @@ export function QuoteBagDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                         onChange={(e) => setDeliveryPref(e.target.value)}
                         className="min-h-10 w-full border border-border-strong bg-surface px-2.5 text-base text-ink sm:text-sm"
                       >
-                        <option value="Confirm delivery / pickup">Confirm delivery / pickup</option>
-                        <option value="Pickup from yard">Pickup from yard</option>
-                        <option value="Enquire about delivery">Enquire about delivery</option>
+                        <option value="Shop pickup / inspect in person">Shop pickup / inspect in person</option>
+                        <option value="Discuss at Boisar East shop">Discuss at Boisar East shop</option>
                       </select>
                       {submitError ? <p className="text-xs text-red-700">{submitError}</p> : null}
                       <div className="flex gap-2">

@@ -54,15 +54,6 @@ export const quotationStatusSchema = z.enum([
 ]);
 export const localeSchema = z.enum(["en", "mr", "hi"]);
 
-export const serviceablePincodeSchema = z.object({
-  pincode: z
-    .string()
-    .trim()
-    .regex(/^[1-9][0-9]{5}$/, "Enter a valid 6-digit Indian PIN code."),
-  area: z.string().trim().min(2, "Enter area/locality name.").max(120),
-  estimated_note: z.string().trim().max(200).optional().nullable(),
-});
-
 export const slugSchema = z
   .string()
   .trim()
@@ -258,7 +249,8 @@ export const siteSettingsSchema = z.object({
       linkedin: safeOptionalUrlSchema,
     })
     .optional(),
-  serviceable_pincodes: z.array(serviceablePincodeSchema).max(100).optional(),
+  google_review_url: safeOptionalUrlSchema,
+  google_business_url: safeOptionalUrlSchema,
 });
 
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
@@ -282,9 +274,26 @@ export const estimatorSettingsSchema = z.object({
 export type EstimatorSettingsInput = z.infer<typeof estimatorSettingsSchema>;
 
 export const analyticsEventSchema = z.object({
-  event_type: z.enum(["page_view", "product_view", "whatsapp_click", "estimator_use"]),
+  event_type: z.enum([
+    "page_view",
+    "product_view",
+    "category_view",
+    "virtual_tour_view",
+    "showroom_3d_view",
+    "ar_launch",
+    "story_view",
+    "video_play",
+    "call_click",
+    "whatsapp_click",
+    "directions_click",
+    "visit_enquiry",
+    "product_enquiry",
+    "garden_studio_use",
+    "estimator_use",
+  ]),
   path: z.string().trim().min(1).max(200),
   label: z.string().trim().max(160).optional().nullable(),
+  device_type: z.enum(["mobile", "tablet", "desktop"]).optional().nullable(),
 });
 
 export const loginSchema = z.object({

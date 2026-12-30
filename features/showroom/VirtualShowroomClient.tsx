@@ -18,9 +18,11 @@ import {
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { buttonClasses } from "@/components/ui/Button";
+import { AnalyticsPing, trackShowroomEvent } from "@/components/ui/AnalyticsPing";
 import { useReducedMotionSafe } from "@/hooks/useReducedMotionSafe";
 import { buildProductEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils/cn";
+import type { Product3DAsset } from "@/types/database";
 import {
   SHOWROOM_ENVIRONMENTS,
   SHOWROOM_ITEMS,
@@ -46,6 +48,7 @@ export function VirtualShowroomClient({
   phoneE164,
   mapsUrl,
   address,
+  assets = [],
   initialCategory = "pot",
 }: {
   whatsappNumber: string;
@@ -53,6 +56,7 @@ export function VirtualShowroomClient({
   phoneE164: string;
   mapsUrl: string;
   address: string;
+  assets?: Product3DAsset[];
   initialCategory?: ShowroomModelKind;
 }) {
   const reduced = useReducedMotionSafe();
@@ -61,6 +65,12 @@ export function VirtualShowroomClient({
   const [selectedId, setSelectedId] = useState<ShowroomModelKind>(initialCategory);
   const item =
     SHOWROOM_ITEMS.find((i) => i.id === selectedId) ?? SHOWROOM_ITEMS[0];
+  const matchedAsset =
+    assets.find((a) => a.product_slug === item.productSlug) ?? null;
+  const hasRealModel = Boolean(matchedAsset?.glb_url);
+  const arReady = Boolean(
+    matchedAsset?.ar_enabled && (matchedAsset?.usdz_url || matchedAsset?.glb_url)
+  );
 
   const [finishId, setFinishId] = useState(item.finishes[0].id);
   const finish =
@@ -121,6 +131,7 @@ export function VirtualShowroomClient({
 
   return (
     <div className="space-y-6">
+      <AnalyticsPing eventType="showroom_3d_view" path="/showroom" label={item.categoryName} />
       {/* Category Selector Tabs */}
       <div
         role="tablist"
@@ -186,7 +197,9 @@ export function VirtualShowroomClient({
 
             <span className="rounded-sm bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-accessible">
               {viewMode === "3d"
-                ? "Approximate 3D Preview — Illustrative Only"
+                ? hasRealModel
+                  ? "Owner-Uploaded 3D Model"
+                  : "Approximate 3D Preview — Illustrative Only"
                 : "Actual Yard Photograph"}
             </span>
           </div>
@@ -205,6 +218,7 @@ export function VirtualShowroomClient({
                 wallBays={wallBays}
                 wallHeight={wallHeight}
                 wallDecorative={wallDecorative}
+                glbUrl={matchedAsset?.glb_url ?? null}
                 fallback={photoFallback}
               />
             ) : (
@@ -444,6 +458,43 @@ export function VirtualShowroomClient({
 
           {/* Direct Shop Visit & Enquiry Actions */}
           <div className="space-y-2 border-t border-border pt-4">
+            {arReady && matchedAsset?.usdz_url ? (
+              <a
+                href={matchedAsset.usdz_url}
+                rel="ar"
+                onClick={() => trackShowroomEvent("ar_launch", "/showroom", item.title)}
+                className={buttonClasses({
+                  variant: "primary",
+                  size: "md",
+                  className: "min-h-11 w-full font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <Box className="h-4 w-4" aria-hidden="true" />
+                View in Your Space (AR)
+              </a>
+            ) : arReady && matchedAsset?.glb_url ? (
+              <a
+                href={`https://arvr.google.com/scene-viewer/1.0?file=${encodeURIComponent(
+                  matchedAsset.glb_url
+                )}&mode=ar_only`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackShowroomEvent("ar_launch", "/showroom", item.title)}
+                className={buttonClasses({
+                  variant: "primary",
+                  size: "md",
+                  className: "min-h-11 w-full font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <Box className="h-4 w-4" aria-hidden="true" />
+                View in Your Space (AR)
+              </a>
+            ) : (
+              <p className="rounded-sm border border-dashed border-border-strong bg-canvas px-3 py-2 text-center text-[11px] text-ink-muted">
+                AR placement unlocks once an authorized scale-verified 3D model is uploaded by the owner.
+              </p>
+            )}
+
             <a
               href={mapsUrl}
               target="_blank"

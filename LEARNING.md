@@ -322,3 +322,46 @@ This phase turns the site into a simple, practical, customer-friendly platform u
 - `VirtualShowroomClient.tsx` loads `ShowroomCanvas` via **`next/dynamic(..., { ssr: false })`**, so **zero Three.js bytes** download on the homepage or other routes!
 - `detectWebGLSupport()` + `CanvasErrorBoundary` gracefully fall back to the **real product photograph** on devices without WebGL.
 - Every 3D model in `/showroom` is explicitly labeled **"Approximate 3D Preview — Illustrative Only"** with a one-tap toggle to compare against the real yard photograph.
+
+
+---
+
+## Module 13 — Immersive Digital Showroom Architecture
+
+### 1. 360° Equirectangular Panoramas & Inverted Spheres
+A 360° photograph is stored as a **2:1 equirectangular** image (width = 2 × height). To view it from the inside using Three.js:
+- Place the camera near the origin `(0, 0, 0.1)`.
+- Wrap the image onto a large `SphereGeometry(500, 60, 40)` with `side={THREE.BackSide}` and `scale={[-1, 1, 1]}` so text and objects aren't mirrored.
+- Hotspot pins convert spherical angles `(yaw, pitch)` into 3D Cartesian `(x, y, z)` coordinates via sine and cosine.
+- **Project example:** [PanoramaCanvas.tsx](file:///d:/TriLochan/features/virtual-tour/PanoramaCanvas.tsx) and [VirtualTourClient.tsx](file:///d:/TriLochan/features/virtual-tour/VirtualTourClient.tsx).
+- **Honest empty state:** When `tour_locations` in Supabase has zero owner-uploaded panoramas, `/virtual-tour` displays real yard photographs instead of a fabricated 360° scene.
+
+### 2. GLB / GLTF / USDZ Models & Safe AR Gating
+- **GLB / GLTF** (`.glb` binary, `.gltf` JSON) is the standard web 3D format rendered by `@react-three/drei`'s `useGLTF()`.
+- **USDZ** (`.usdz`) is used by iOS Quick Look (`<a rel="ar" href="...">`). Android Scene Viewer accepts a GLB URL.
+- **Honesty & Safety Rule:** In [ShowroomModels.tsx](file:///d:/TriLochan/features/showroom/ShowroomModels.tsx) and [showroom-service.ts](file:///d:/TriLochan/services/showroom-service.ts), `ar_enabled` is forced `false` unless an actual `glb_url` or `usdz_url` exists — preventing broken AR buttons or inaccurate sizing claims.
+
+### 3. HTML5 `<canvas>` Interactive 2D Editors
+Unlike DOM elements, an HTML5 `<canvas>` draws pixels directly via `CanvasRenderingContext2D`:
+- Every drag, resize, or rotate clears the canvas (`ctx.clearRect`) and redraws the backdrop, contact shadows, product images, and selection outline.
+- **Undo/Redo** stores immutable snapshots (`CanvasItem[][]`) with an active `historyIndex` cursor.
+- **Privacy by design:** Customer room/garden photos uploaded via `<input type="file">` stay strictly in browser memory using `URL.createObjectURL(file)` and are revoked on cleanup (`URL.revokeObjectURL`) — zero server upload required!
+- **Project example:** [GardenStudioClient.tsx](file:///d:/TriLochan/features/garden-studio/GardenStudioClient.tsx).
+
+### 4. Mobile-Friendly Video Playback & Lazy Loading
+- Videos inside [VideoGalleryClient.tsx](file:///d:/TriLochan/features/videos/VideoGalleryClient.tsx) use `preload="none"` and `playsInline` so mobile visitors don't burn data before pressing Play.
+- Product Stories inside [ProductStories.tsx](file:///d:/TriLochan/features/stories/ProductStories.tsx) start **muted** (`muted={true}`) because modern browsers block unmuted autoplay.
+
+### 5. Privacy-Conscious First-Party Analytics
+- [AnalyticsPing.tsx](file:///d:/TriLochan/components/ui/AnalyticsPing.tsx) sends non-blocking `fetch("/api/analytics", { keepalive: true })` events with only `event_type`, `path`, optional `label`, and coarse `device_type` (`mobile`/`tablet`/`desktop`).
+- Zero tracking cookies, zero IP storage, zero user fingerprinting.
+- [analytics/page.tsx](file:///d:/TriLochan/app/admin/(dashboard)/analytics/page.tsx) separates **outbound contact clicks** (`call_click`, `whatsapp_click`, `directions_click`) from **actual submitted database enquiries** (`enquiries` + `visit_enquiries`) so owners never mistake a tap for a confirmed sale.
+
+### 6. Multilingual Voice Search (Web Speech API)
+- [VoiceSearchButton.tsx](file:///d:/TriLochan/features/products/VoiceSearchButton.tsx) invokes `window.SpeechRecognition` / `webkitSpeechRecognition` **only after an explicit button click** (never auto-activating the microphone).
+- Supports `en-IN`, `mr-IN`, and `hi-IN` with regex phrase mapping (e.g., `सिमेंटच्या कुंड्या` → `pot`, `बागेसाठी बाक` → `bench`) plus graceful fallback text when the browser lacks speech recognition.
+
+### 7. Relational Database Modeling, Storage & Feature Flags
+- Migration [0004_immersive_showroom.sql](file:///d:/TriLochan/supabase/migrations/0004_immersive_showroom.sql) links `tour_hotspots.location_id` to `tour_locations.id` (`ON DELETE CASCADE`) so deleting a panorama automatically removes orphan pins.
+- Media uploads go through [route.ts](file:///d:/TriLochan/app/api/admin/upload/route.ts), which validates magic bytes (`glTF` for `.glb`, `ftyp` for `.mp4`, EBML for `.webm`, and image headers for PNG/JPEG/WebP) before writing to the `showroom-media` bucket (25 MB limit).
+- Date-bounded **feature flags** power `campaigns`: [CampaignBanner.tsx](file:///d:/TriLochan/components/ui/CampaignBanner.tsx) automatically renders only when `is_enabled` is true and `start_date <= today <= end_date`.

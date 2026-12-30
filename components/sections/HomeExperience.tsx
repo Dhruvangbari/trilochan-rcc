@@ -5,87 +5,87 @@ import { motion } from "motion/react";
 import {
   ArrowRight,
   Box,
-  Building2,
+  CalendarCheck,
+  Camera,
   CheckCircle2,
   Clock,
+  Compass,
+  LayoutTemplate,
   MapPin,
   MessageCircle,
   Navigation,
   Phone,
-  ShieldCheck,
-  Smile,
-  Truck,
+  Play,
+  QrCode,
+  Ruler,
   User,
 } from "lucide-react";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { buttonClasses } from "@/components/ui/Button";
-import { FaqAccordion } from "@/components/ui/FaqAccordion";
+import { CampaignBanner } from "@/components/ui/CampaignBanner";
 import { ContactQuickTools } from "@/components/ui/ContactQuickTools";
-import { AnalyticsPing } from "@/components/ui/AnalyticsPing";
+import { AnalyticsPing, trackShowroomEvent } from "@/components/ui/AnalyticsPing";
 import { AnimatedCounter, SectionReveal } from "@/components/ui/MotionPrimitives";
 import { ProductCard } from "@/features/products/ProductCard";
-import { WallEstimator } from "@/features/estimator/WallEstimator";
+import { ProductStories } from "@/features/stories/ProductStories";
+import { GoogleReviewsSection } from "@/features/reviews/GoogleReviewsSection";
 import { EnquiryForm } from "@/features/enquiries/EnquiryForm";
 import { useLanguage } from "@/hooks/useLanguage";
-import { getProjectCategoryLabel, pickLocalized } from "@/lib/utils/format";
+import { pickLocalized } from "@/lib/utils/format";
 import { buildGeneralEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import type {
+  Campaign,
   Category,
-  EstimatorSettings,
   GalleryImage,
+  ManufacturingStep,
   Product,
-  Project,
+  ProductStory,
   SiteSettings,
 } from "@/types/database";
 
-const valueIcons = [ShieldCheck, Truck, Smile] as const;
-
 /**
- * Simplified 11-section homepage in the exact order requested:
- *  1. Navigation bar (rendered by MarketingLayout)
- *  2. Business introduction with actual product photographs
- *  3. Product categories
- *  4. Featured products
- *  5. Why choose Trilochan RCC
- *  6. Product requirement estimator
- *  7. How to order
- *  8. Gallery
- *  9. Frequently asked questions
- * 10. Contact and location
- * 11. Footer (rendered by MarketingLayout)
+ * 14-section Digital Showroom Homepage (exact requested order):
+ *  1. Responsive navigation (MarketingLayout)
+ *  2. Cinematic hero section
+ *  3. Product stories
+ *  4. Product categories
+ *  5. Featured products
+ *  6. Interactive 3D showroom preview
+ *  7. 360° virtual shop tour preview
+ *  8. Garden design studio preview
+ *  9. Manufacturing showcase
+ * 10. New arrivals & verified in-store offers
+ * 11. Genuine Google customer reviews
+ * 12. Plan Your Visit section
+ * 13. Shop location & contact information
+ * 14. Footer (MarketingLayout)
  */
 export function HomeExperience({
   settings,
-  estimatorSettings,
   categories,
   featuredProducts,
+  newArrivals,
   galleryPreview,
-  projects = [],
-  wallProductOptions = [],
+  activeCampaign = null,
+  stories = [],
+  manufacturingSteps = [],
+  tourLocationsCount = 0,
+  shopStatus = null,
   totalProductsCount = 0,
 }: {
   settings: SiteSettings;
-  estimatorSettings: EstimatorSettings;
   categories: Category[];
   featuredProducts: Product[];
+  newArrivals: Product[];
   galleryPreview: GalleryImage[];
-  projects?: Project[];
-  wallProductOptions?: string[];
+  activeCampaign?: Campaign | null;
+  stories?: ProductStory[];
+  manufacturingSteps?: ManufacturingStep[];
+  tourLocationsCount?: number;
+  shopStatus?: { isOpen: boolean; label: string } | null;
   totalProductsCount?: number;
 }) {
   const { t, locale } = useLanguage();
-  const heroHeadline = pickLocalized(
-    locale,
-    settings.hero_headline,
-    settings.hero_headline_mr,
-    settings.hero_headline_hi
-  );
-  const intro = pickLocalized(
-    locale,
-    "Discover our cement and RCC products in Boisar. Visit our shop to experience the quality in person.",
-    settings.business_intro_mr,
-    settings.business_intro_hi
-  );
   const address = pickLocalized(
     locale,
     settings.address,
@@ -97,11 +97,50 @@ export function HomeExperience({
     settings.whatsapp_number
   );
 
+  // High-level honest stages shown ONLY until owner publishes verified custom steps
+  const defaultStages = [
+    {
+      step_number: 1,
+      title: "Product Moulds",
+      body: "Moulds give each cement pot, bench, jali, or wall element its consistent shape.",
+      media_url: null as string | null,
+    },
+    {
+      step_number: 2,
+      title: "Casting & Finishing",
+      body: "Products are cast and finished at our Boisar East yard before stacking.",
+      media_url: null as string | null,
+    },
+    {
+      step_number: 3,
+      title: "Painting & Display",
+      body: "Selected planters and benches receive color coats and are displayed for inspection.",
+      media_url: null as string | null,
+    },
+    {
+      step_number: 4,
+      title: "In-Person Quality Check",
+      body: "Visit our yard to inspect exact finish, thickness, and available designs directly.",
+      media_url: null as string | null,
+    },
+  ];
+
+  const stages =
+    manufacturingSteps.length > 0
+      ? manufacturingSteps.map((s) => ({
+          step_number: s.step_number,
+          title: pickLocalized(locale, s.title, s.title_mr, s.title_hi),
+          body: pickLocalized(locale, s.body, s.body_mr, s.body_hi),
+          media_url: s.media_url,
+        }))
+      : defaultStages;
+
   return (
     <div>
       <AnalyticsPing eventType="page_view" path="/" />
+      <CampaignBanner campaign={activeCampaign} />
 
-      {/* 2. Business Introduction with Actual Product Photographs */}
+      {/* 2. Cinematic Hero Section */}
       <section className="border-b border-border bg-surface py-10 sm:py-14 lg:py-16">
         <div className="container-site grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
           <motion.div
@@ -116,7 +155,14 @@ export function HomeExperience({
             </p>
 
             <h1 className="text-hero-fluid mt-4 font-display font-bold tracking-tight text-ink">
-              {locale === "en" ? "Explore Concrete. Experience Quality." : heroHeadline}
+              {locale === "en"
+                ? "See the Quality. Experience It in Person."
+                : pickLocalized(
+                    locale,
+                    "See the Quality. Experience It in Person.",
+                    settings.hero_headline_mr,
+                    settings.hero_headline_hi
+                  )}
             </h1>
 
             <p className="mt-3 font-devanagari text-base font-medium text-accent-accessible sm:text-lg">
@@ -124,53 +170,59 @@ export function HomeExperience({
             </p>
 
             <p className="text-lead-fluid mt-4 max-w-prose text-ink-secondary">
-              {intro}
+              {locale === "en"
+                ? "Explore our range of cement and RCC products, discover unique designs and visit Trilochan RCC in Boisar."
+                : pickLocalized(
+                    locale,
+                    "Explore our range of cement and RCC products, discover unique designs and visit Trilochan RCC in Boisar.",
+                    settings.business_intro_mr,
+                    settings.business_intro_hi
+                  )}
             </p>
 
-            {/* Primary buttons: Explore 3D Showroom, View Real Products, Visit Our Shop, Contact Owner */}
+            {/* 4 Primary Actions */}
             <div className="mt-7 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
               <Link
-                href="/showroom"
+                href="/products"
                 className={buttonClasses({
                   variant: "primary",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Explore 3D Showroom
+                Explore Products
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
 
               <Link
-                href="/products"
+                href="/showroom"
                 className={buttonClasses({
                   variant: "dark",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                View Real Products
-                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Enter Virtual Showroom
               </Link>
 
-              <a
-                href={settings.google_maps_url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/visit"
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
                   className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
                 })}
               >
-                <Navigation className="h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
+                <CalendarCheck className="h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
                 Visit Our Shop
-              </a>
+              </Link>
 
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackShowroomEvent("whatsapp_click", "/", "hero")}
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
@@ -181,6 +233,24 @@ export function HomeExperience({
                 Contact Owner
               </a>
             </div>
+
+            {shopStatus ? (
+              <p
+                className={`mt-4 inline-flex items-center gap-2 rounded-sm px-3 py-1 text-xs font-semibold ${
+                  shopStatus.isOpen
+                    ? "bg-emerald-100 text-emerald-900"
+                    : "bg-surface-muted text-ink-secondary"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    shopStatus.isOpen ? "bg-emerald-600" : "bg-ink-muted"
+                  }`}
+                />
+                {shopStatus.label}
+              </p>
+            ) : null}
           </motion.div>
 
           <motion.div
@@ -225,7 +295,7 @@ export function HomeExperience({
           </motion.div>
         </div>
 
-        {/* Verified Live Catalogue Summary Strip (real counts only) */}
+        {/* Verified Live Catalogue Summary Strip */}
         <div className="container-site mt-8 border-t border-border pt-6">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div>
@@ -244,7 +314,7 @@ export function HomeExperience({
               <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
                 <AnimatedCounter value={galleryPreview.length} />
               </p>
-              <p className="text-xs text-ink-muted">Yard & Product Photos</p>
+              <p className="text-xs text-ink-muted">Real Yard Photos</p>
             </div>
             <div>
               <p className="font-display text-2xl font-bold text-ink sm:text-3xl">
@@ -256,7 +326,14 @@ export function HomeExperience({
         </div>
       </section>
 
-      {/* 3. Product Categories */}
+      {/* 3. Product Stories */}
+      <ProductStories
+        stories={stories}
+        whatsappNumber={settings.whatsapp_number}
+        mapsUrl={settings.google_maps_url}
+      />
+
+      {/* 4. Product Categories */}
       <section className="border-b border-border bg-canvas py-12 sm:py-16">
         <SectionReveal className="container-site">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -301,14 +378,6 @@ export function HomeExperience({
                   <h3 className="text-sm font-semibold text-ink group-hover:text-accent-accessible sm:text-base">
                     {pickLocalized(locale, cat.name, cat.name_mr, cat.name_hi)}
                   </h3>
-                  <p className="mt-1 line-clamp-2 hidden text-xs leading-5 text-ink-muted sm:block">
-                    {pickLocalized(
-                      locale,
-                      cat.description,
-                      cat.description_mr,
-                      cat.description_hi
-                    )}
-                  </p>
                 </div>
               </Link>
             ))}
@@ -316,7 +385,7 @@ export function HomeExperience({
         </SectionReveal>
       </section>
 
-      {/* 4. Featured Products */}
+      {/* 5. Featured Products */}
       <section className="border-b border-border bg-surface py-12 sm:py-16">
         <div className="container-site">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -329,13 +398,22 @@ export function HomeExperience({
               </h2>
               <p className="mt-1.5 text-sm text-ink-muted">{t.home.featuredNote}</p>
             </div>
-            <Link
-              href="/products"
-              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
-            >
-              {t.home.categoriesCta}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/compare"
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent-accessible"
+              >
+                <Ruler className="h-4 w-4 text-accent-accessible" aria-hidden="true" />
+                Compare Sizes
+              </Link>
+              <Link
+                href="/products"
+                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
+              >
+                {t.home.categoriesCta}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
@@ -350,292 +428,7 @@ export function HomeExperience({
         </div>
       </section>
 
-      {/* 5. Why Choose Trilochan RCC */}
-      <section className="border-b border-border bg-canvas py-12 sm:py-16">
-        <div className="container-site">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
-              {t.home.valuesLabel}
-            </p>
-            <h2 className="text-display-fluid mt-1 font-display font-bold text-ink">
-              {t.home.valuesHeading}
-            </h2>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-            {t.home.values.map((item, idx) => {
-              const Icon = valueIcons[idx] ?? ShieldCheck;
-              return (
-                <div
-                  key={item.index}
-                  className="rounded-sm border border-border bg-surface p-6"
-                >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-sm bg-accent-soft text-accent-accessible">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="mt-4 font-display text-lg font-bold text-ink">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-secondary">
-                    {item.body}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Product Requirement Estimator */}
-      <section id="estimator" className="border-b border-border bg-surface py-12 sm:py-16">
-        <div className="container-site">
-          <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
-                Planning Tool
-              </p>
-              <h2 className="text-display-fluid mt-1 font-display font-bold text-ink">
-                Estimate Your Compound Wall
-              </h2>
-            </div>
-            <Link
-              href="/estimator"
-              className="text-sm font-semibold text-accent-accessible hover:underline"
-            >
-              Open full estimator page →
-            </Link>
-          </div>
-          <WallEstimator
-            settings={estimatorSettings}
-            whatsappNumber={settings.whatsapp_number}
-            panelOptions={wallProductOptions}
-          />
-        </div>
-      </section>
-
-      {/* 6b. Manufacturing Process & Quality Assurance (Industrial Charcoal Band) */}
-      <section className="border-b border-charcoal-800 bg-surface-inverse py-12 text-ink-inverse sm:py-16">
-        <div className="container-site">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold tracking-wider text-accent uppercase">
-                Process & Quality Assurance
-              </p>
-              <h2 className="text-display-fluid mt-1 font-display font-bold text-concrete-50">
-                How Precast RCC Products Are Made
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-ink-inverse-muted">
-                Every order follows standard precast concrete casting steps and
-                visual inspection before dispatch. Exact mix specifications are
-                confirmed on enquiry.
-              </p>
-            </div>
-            <Link
-              href="/about"
-              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
-            >
-              About Trilochan RCC
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                step: "01",
-                title: "Mould Preparation",
-                body: "Moulds are cleaned and aligned for consistent product shape and surface finish.",
-              },
-              {
-                step: "02",
-                title: "Casting & Compaction",
-                body: "Concrete is placed and compacted to reduce air pockets and support uniform strength.",
-              },
-              {
-                step: "03",
-                title: "Curing Stage",
-                body: "Freshly cast elements undergo controlled curing prior to handling and stacking.",
-              },
-              {
-                step: "04",
-                title: "Visual Inspection",
-                body: "Each piece is checked for finish, edges, and order quantity before release.",
-              },
-            ].map((stage) => (
-              <div
-                key={stage.step}
-                className="rounded-sm border border-charcoal-700 bg-charcoal-900 p-5"
-              >
-                <span className="font-mono text-xs font-bold tracking-wider text-accent">
-                  STAGE {stage.step}
-                </span>
-                <h3 className="mt-2 font-display text-base font-bold text-concrete-50">
-                  {stage.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-6 text-ink-inverse-muted">
-                  {stage.body}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-charcoal-800 pt-5 text-xs text-ink-inverse-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
-              Real yard photography — zero stock renders
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
-              Transparent quotations before order confirmation
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
-              Direct contact with S.K. Gharat
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. How to Order */}
-      <section className="border-b border-border bg-canvas py-12 sm:py-16">
-        <div className="container-site">
-          <div className="max-w-2xl">
-            <h2 className="text-display-fluid font-display font-bold text-ink">
-              {t.home.howToOrderHeading}
-            </h2>
-            <p className="mt-1.5 text-sm text-ink-muted">
-              {t.home.howToOrderSubtitle}
-            </p>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {t.home.steps.map((step) => (
-              <div
-                key={step.num}
-                className="rounded-sm border border-border bg-surface p-5"
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-accent-accessible text-sm font-bold text-white">
-                  {step.num}
-                </span>
-                <h3 className="mt-3 font-display text-base font-bold text-ink">
-                  {step.title}
-                </h3>
-                <p className="mt-1.5 text-sm leading-6 text-ink-secondary">
-                  {step.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Gallery & Projects Showcase */}
-      <section className="border-b border-border bg-surface py-12 sm:py-16">
-        <div className="container-site">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
-                {t.home.galleryLabel}
-              </p>
-              <h2 className="text-display-fluid mt-1 font-display font-bold text-ink">
-                {t.home.galleryHeading}
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-4">
-              <Link
-                href="/projects"
-                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent-accessible"
-              >
-                <Building2 className="h-4 w-4 text-accent-accessible" aria-hidden="true" />
-                Projects Showcase
-              </Link>
-              <Link
-                href="/gallery"
-                className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
-              >
-                {t.home.galleryCta}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-            {galleryPreview.slice(0, 4).map((item) => (
-              <Link
-                key={item.id}
-                href="/gallery"
-                className="group overflow-hidden rounded-sm border border-border bg-canvas"
-              >
-                <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
-                  <SafeImage
-                    src={item.url}
-                    alt={item.alt_text || item.title}
-                    fill
-                    loading="lazy"
-                    sizes="(max-width: 1023px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-300 md:group-hover:scale-105"
-                  />
-                </div>
-                <p className="truncate p-3 text-xs font-semibold text-ink sm:text-sm">
-                  {pickLocalized(locale, item.title, item.title_mr, item.title_hi)}
-                </p>
-              </Link>
-            ))}
-          </div>
-
-          {projects.length > 0 ? (
-            <div className="mt-10 border-t border-border pt-8">
-              <h3 className="font-display text-lg font-bold text-ink">
-                Owner-Approved Completed Projects
-              </h3>
-              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {projects.slice(0, 3).map((project) => (
-                  <Link
-                    key={project.id}
-                    href="/projects"
-                    className="group overflow-hidden rounded-sm border border-border bg-canvas"
-                  >
-                    <div className="relative aspect-[4/3] bg-surface-muted">
-                      <SafeImage
-                        src={project.image_url}
-                        alt={project.image_alt || project.title}
-                        fill
-                        loading="lazy"
-                        sizes="(max-width: 1023px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-300 md:group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-3.5">
-                      <span className="text-[11px] font-semibold uppercase tracking-wide text-accent-accessible">
-                        {getProjectCategoryLabel(project.category)}
-                      </span>
-                      <p className="mt-0.5 font-display text-base font-bold text-ink">
-                        {pickLocalized(locale, project.title, project.title_mr, project.title_hi)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="mt-8 flex flex-col items-start justify-between gap-3 rounded-sm border border-dashed border-border-strong bg-canvas p-4 sm:flex-row sm:items-center">
-              <p className="text-xs leading-5 text-ink-secondary sm:text-sm">
-                <strong className="text-ink">Verified Projects & Reviews:</strong>{" "}
-                We publish only authentic, owner-approved project photos and real
-                customer feedback — no stock images or fabricated reviews.
-              </p>
-              <Link
-                href="/projects"
-                className="whitespace-nowrap text-xs font-semibold text-accent-accessible hover:underline sm:text-sm"
-              >
-                View Projects Page →
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* 8b. Featured 3D Virtual Showroom Callout (Physical Shop Focus) */}
+      {/* 6. Interactive 3D Showroom Preview */}
       <section className="border-b border-border bg-canvas py-12 sm:py-16">
         <div className="container-site grid items-center gap-8 rounded-sm border border-border-strong bg-surface p-6 sm:p-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
@@ -644,14 +437,13 @@ export function HomeExperience({
               Interactive 3D Showroom
             </p>
             <h2 className="text-display-fluid mt-2 font-display font-bold text-ink">
-              Rotate Products in 360°, Then Visit Our Shop
+              Rotate Products in 360° &amp; Switch Finishes
             </h2>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base">
-              Preview cement pots, pedestal planters, garden benches, compound
-              walls, chamber covers, and cement jali panels interactively in our
-              digital showroom — and switch anytime to real yard photographs.
-              We do not offer online checkout or delivery; visit Boisar East to
-              experience quality in person.
+              Preview cement pots, pedestal planters, benches, compound walls,
+              chamber covers, and jali panels in 3D alongside real photographs.
+              AR placement unlocks whenever an authorized scale-verified model
+              is uploaded by the owner.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
@@ -663,21 +455,19 @@ export function HomeExperience({
                 })}
               >
                 <Box className="h-4 w-4" aria-hidden="true" />
-                Launch 3D Showroom
+                Enter 3D Showroom
               </Link>
-              <a
-                href={settings.google_maps_url}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="/videos"
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
                   className: "min-h-12 font-sans text-sm tracking-normal normal-case",
                 })}
               >
-                <Navigation className="h-4 w-4" aria-hidden="true" />
-                Get Directions
-              </a>
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Watch Product Videos
+              </Link>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3 lg:col-span-5">
@@ -725,20 +515,275 @@ export function HomeExperience({
         </div>
       </section>
 
-      {/* 9. Frequently Asked Questions */}
-      <section className="border-b border-border bg-canvas py-12 sm:py-16">
-        <div className="container-site max-w-4xl">
-          <div className="mb-7 text-center">
-            <h2 className="text-display-fluid font-display font-bold text-ink">
-              {t.home.faqHeading}
-            </h2>
-            <p className="mt-1.5 text-sm text-ink-muted">{t.home.faqSubtitle}</p>
+      {/* 7 & 8. 360° Virtual Shop Tour & Garden Design Studio Previews */}
+      <section className="border-b border-border bg-surface py-12 sm:py-16">
+        <div className="container-site grid gap-6 lg:grid-cols-2">
+          {/* 7. 360° Virtual Shop Tour Preview */}
+          <div className="flex flex-col justify-between rounded-sm border border-border bg-canvas p-6 sm:p-8">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent-accessible uppercase">
+                <Compass className="h-4 w-4" aria-hidden="true" />
+                360° Virtual Shop Tour
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold text-ink">
+                Look Inside Our Boisar East Yard
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-secondary">
+                {tourLocationsCount > 0
+                  ? `Explore ${tourLocationsCount} real panoramic view${tourLocationsCount === 1 ? "" : "s"} captured at our shop with drag, zoom, and hotspot markers.`
+                  : "Browse authentic yard photos today. Owner-captured 360° panoramic scenes can be uploaded anytime in Admin without any fake imagery."}
+              </p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/virtual-tour"
+                className={buttonClasses({
+                  variant: "dark",
+                  size: "md",
+                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                Open Virtual Tour
+              </Link>
+              <Link
+                href="/gallery"
+                className={buttonClasses({
+                  variant: "outline",
+                  size: "md",
+                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                View Yard Gallery
+              </Link>
+            </div>
           </div>
-          <FaqAccordion faqs={t.home.faqs} />
+
+          {/* 8. Garden Design Studio Preview */}
+          <div className="flex flex-col justify-between rounded-sm border border-border bg-canvas p-6 sm:p-8">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent-accessible uppercase">
+                <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
+                Garden Design Studio
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold text-ink">
+                Arrange Planters &amp; Benches in Your Space
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-secondary">
+                Try real Trilochan RCC product cutouts over an illustrative
+                garden backdrop or your own local photo (never uploaded to our
+                server), then download or share your shortlist on WhatsApp.
+              </p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/garden-studio"
+                className={buttonClasses({
+                  variant: "primary",
+                  size: "md",
+                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <LayoutTemplate className="h-4 w-4" aria-hidden="true" />
+                Launch Garden Studio
+              </Link>
+              <Link
+                href="/estimator"
+                className={buttonClasses({
+                  variant: "outline",
+                  size: "md",
+                  className: "min-h-11 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                Wall Length Estimator
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 10. Contact and Location */}
+      {/* 9. Manufacturing Showcase */}
+      <section className="border-b border-charcoal-800 bg-surface-inverse py-12 text-ink-inverse sm:py-16">
+        <div className="container-site">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-accent uppercase">
+                Manufacturing Showcase
+              </p>
+              <h2 className="text-display-fluid mt-1 font-display font-bold text-concrete-50">
+                How Trilochan RCC Products Take Shape
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-ink-inverse-muted">
+                We share factual steps managed directly by our team — without
+                unverified machinery specs, curing durations, or claims.
+              </p>
+            </div>
+            <Link
+              href="/about"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+            >
+              About Trilochan RCC
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {stages.map((stage) => (
+              <div
+                key={stage.step_number}
+                className="overflow-hidden rounded-sm border border-charcoal-700 bg-charcoal-900"
+              >
+                {stage.media_url ? (
+                  <div className="relative aspect-[16/10] bg-charcoal-800">
+                    <SafeImage
+                      src={stage.media_url}
+                      alt={stage.title}
+                      fill
+                      loading="lazy"
+                      sizes="(max-width: 1024px) 50vw, 25vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
+                <div className="p-5">
+                  <span className="font-mono text-xs font-bold tracking-wider text-accent">
+                    STEP {String(stage.step_number).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-2 font-display text-base font-bold text-concrete-50">
+                    {stage.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-6 text-ink-inverse-muted">
+                    {stage.body}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-charcoal-800 pt-5 text-xs text-ink-inverse-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Real yard photography
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Physical shop — no online checkout
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-accent" aria-hidden="true" />
+              Direct contact with {settings.contact_person}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 10. New Arrivals & Verified In-Store Offers */}
+      <section className="border-b border-border bg-canvas py-12 sm:py-16">
+        <div className="container-site">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-accent-accessible uppercase">
+                New Arrivals &amp; In-Store Updates
+              </p>
+              <h2 className="text-display-fluid mt-1 font-display font-bold text-ink">
+                Latest Catalogue Additions
+              </h2>
+            </div>
+            <Link
+              href="/products"
+              className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent-accessible hover:underline"
+            >
+              Browse Full Range
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {activeCampaign?.offer_details ? (
+            <div className="mt-6 rounded-sm border border-accent/40 bg-accent-soft p-4 text-sm text-ink">
+              <strong className="text-accent-accessible">Current Verified In-Store Offer:</strong>{" "}
+              {activeCampaign.offer_details} (Valid {activeCampaign.start_date} to {activeCampaign.end_date})
+            </div>
+          ) : null}
+
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {newArrivals.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                whatsappNumber={settings.whatsapp_number}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 11. Genuine Google Customer Reviews */}
+      <GoogleReviewsSection settings={settings} />
+
+      {/* 12. Plan Your Visit Section */}
+      <section className="border-b border-border bg-canvas py-12 sm:py-16">
+        <div className="container-site grid items-center gap-8 rounded-sm border border-border-strong bg-surface p-6 sm:p-10 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-accent-accessible uppercase">
+              <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+              Physical Shop · No Delivery / Checkout
+            </p>
+            <h2 className="text-display-fluid mt-2 font-display font-bold text-ink">
+              Plan Your Visit to Boisar East
+            </h2>
+            <p className="mt-2.5 max-w-2xl text-sm leading-6 text-ink-secondary sm:text-base">
+              Inspect product strength, paint finish, and actual sizes in person.
+              Send an optional visit note to let {settings.contact_person} know
+              which products you want to see (subject to owner confirmation).
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/visit"
+                className={buttonClasses({
+                  variant: "primary",
+                  size: "lg",
+                  className: "min-h-12 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+                Plan Your Visit
+              </Link>
+              <a
+                href={settings.google_maps_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackShowroomEvent("directions_click", "/", "plan-visit")}
+                className={buttonClasses({
+                  variant: "dark",
+                  size: "lg",
+                  className: "min-h-12 font-sans text-sm tracking-normal normal-case",
+                })}
+              >
+                <Navigation className="h-4 w-4" aria-hidden="true" />
+                Get Directions
+              </a>
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-2 lg:col-span-4">
+            <div className="rounded-sm border border-border bg-white p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/api/qr?path=/visit"
+                alt="QR code to open the Trilochan RCC Visit Page"
+                width={148}
+                height={148}
+                className="h-36 w-36"
+              />
+            </div>
+            <p className="inline-flex items-center gap-1 text-xs text-ink-muted">
+              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+              Scan to save shop visit details
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 13. Shop Location & Contact Information */}
       <section className="bg-surface py-12 sm:py-16">
         <div className="container-site grid gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-5">
@@ -766,6 +811,7 @@ export function HomeExperience({
                   <dd>
                     <a
                       href={`tel:${settings.phone_e164}`}
+                      onClick={() => trackShowroomEvent("call_click", "/", "contact-section")}
                       className="font-semibold text-ink hover:text-accent-accessible"
                     >
                       {settings.phone_display}
@@ -800,6 +846,7 @@ export function HomeExperience({
               href={settings.google_maps_url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackShowroomEvent("directions_click", "/", "contact-section")}
               className={buttonClasses({
                 variant: "dark",
                 size: "md",

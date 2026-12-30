@@ -98,7 +98,8 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Site
         ...input,
         email: input.email || null,
         social_links: input.social_links ?? {},
-        serviceable_pincodes: input.serviceable_pincodes ?? [],
+        google_review_url: input.google_review_url ?? null,
+        google_business_url: input.google_business_url ?? null,
         updated_at: now,
       })
       .select("*")
@@ -130,8 +131,8 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Site
       youtube: input.social_links?.youtube ?? undefined,
       linkedin: input.social_links?.linkedin ?? undefined,
     },
-    serviceable_pincodes:
-      input.serviceable_pincodes ?? db.site_settings.serviceable_pincodes ?? [],
+    google_review_url: input.google_review_url ?? null,
+    google_business_url: input.google_business_url ?? null,
     updated_at: now,
   };
   db.site_settings = updated;
@@ -916,9 +917,10 @@ export async function deleteEnquiry(id: string): Promise<void> {
    First-Party Privacy-Friendly Analytics (no cookies, no PII)
    ========================================================================== */
 export async function recordAnalyticsEvent(event: {
-  event_type: "page_view" | "product_view" | "whatsapp_click" | "estimator_use";
+  event_type: import("@/types/database").AnalyticsEventType;
   path: string;
   label?: string | null;
+  device_type?: "mobile" | "tablet" | "desktop" | null;
 }): Promise<void> {
   const now = new Date().toISOString();
   if (isSupabaseConfigured()) {
@@ -928,6 +930,7 @@ export async function recordAnalyticsEvent(event: {
         event_type: event.event_type,
         path: event.path,
         label: event.label ?? null,
+        device_type: event.device_type ?? null,
       });
     } catch {
       // Analytics must never break user flows
@@ -937,12 +940,19 @@ export async function recordAnalyticsEvent(event: {
 
   const db = readDemoDb();
   if (!Array.isArray(db.analytics_events)) db.analytics_events = [];
-  db.analytics_events.push({
-    event_type: event.event_type,
-    path: event.path,
-    label: event.label ?? null,
-    created_at: now,
-  });
+  if (
+    event.event_type === "page_view" ||
+    event.event_type === "product_view" ||
+    event.event_type === "whatsapp_click" ||
+    event.event_type === "estimator_use"
+  ) {
+    db.analytics_events.push({
+      event_type: event.event_type,
+      path: event.path,
+      label: event.label ?? null,
+      created_at: now,
+    });
+  }
   // Cap local array size to avoid unbounded JSON growth
   if (db.analytics_events.length > 2000) {
     db.analytics_events = db.analytics_events.slice(-2000);

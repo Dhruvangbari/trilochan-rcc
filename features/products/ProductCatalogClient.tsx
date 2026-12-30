@@ -19,6 +19,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { useQuoteBag } from "@/hooks/useQuoteBag";
 import { ProductCard } from "./ProductCard";
 import { ProductAssistant } from "./ProductAssistant";
+import { VoiceSearchButton } from "./VoiceSearchButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -170,6 +171,9 @@ export function ProductCatalogClient({
               <X className="h-4 w-4" />
             </button>
           ) : null}
+        </div>
+        <div className="mt-2">
+          <VoiceSearchButton onTranscript={(text) => setSearch(text)} />
         </div>
       </div>
 

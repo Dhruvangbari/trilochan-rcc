@@ -49,7 +49,7 @@ function revalidatePublicSite() {
   revalidatePath("/about");
   revalidatePath("/gallery");
   revalidatePath("/projects");
-  revalidatePath("/track");
+  revalidatePath("/visit");
   revalidatePath("/contact");
   revalidatePath("/estimator");
   revalidatePath("/bulk-order");
@@ -326,7 +326,6 @@ export async function updateEnquiryTrackingStatusAction(
     await updateEnquiryMeta(id, { tracking_status: parsed.data });
     revalidatePath("/admin/enquiries");
     revalidatePath("/admin/bulk-orders");
-    revalidatePath("/track");
     return { ok: true };
   } catch {
     return { ok: false, error: "Could not update tracking status." };

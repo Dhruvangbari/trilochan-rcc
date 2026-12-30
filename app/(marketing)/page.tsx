@@ -1,38 +1,50 @@
 import { HomeExperience } from "@/components/sections/HomeExperience";
 import { buildLocalBusinessJsonLd } from "@/lib/seo/json-ld";
 import {
-  getCategories,
-  getEstimatorSettings,
   getGalleryImages,
+  getCategories,
   getProducts,
-  getProjects,
   getSiteSettings,
 } from "@/services/data-service";
+import {
+  getCampaigns,
+  getManufacturingSteps,
+  getProductStories,
+  getShopOpenStatus,
+  getTourLocations,
+} from "@/services/showroom-service";
 
 export default async function HomePage() {
   const [
     settings,
-    estimatorSettings,
     categories,
     featuredProducts,
     allProducts,
     galleryPreview,
-    projects,
+    campaigns,
+    stories,
+    manufacturingSteps,
+    tourLocations,
   ] = await Promise.all([
     getSiteSettings(),
-    getEstimatorSettings(),
     getCategories(),
     getProducts({ featuredOnly: true }),
     getProducts(),
     getGalleryImages(),
-    getProjects(),
+    getCampaigns(),
+    getProductStories(),
+    getManufacturingSteps(),
+    getTourLocations(),
   ]);
 
-  const wallProducts = allProducts
-    .filter((p) => p.category?.slug?.includes("compound-wall"))
-    .map((p) => p.name);
-
   const jsonLd = buildLocalBusinessJsonLd(settings);
+  const activeCampaign = campaigns[0] ?? null;
+  const shopStatus = getShopOpenStatus(settings.shop_hours_json);
+
+  // Use the most recently updated products for the New Arrivals section
+  const newArrivals = [...allProducts]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, 4);
 
   return (
     <>
@@ -42,12 +54,15 @@ export default async function HomePage() {
       />
       <HomeExperience
         settings={settings}
-        estimatorSettings={estimatorSettings}
         categories={categories}
         featuredProducts={featuredProducts}
+        newArrivals={newArrivals}
         galleryPreview={galleryPreview}
-        projects={projects}
-        wallProductOptions={wallProducts}
+        activeCampaign={activeCampaign}
+        stories={stories}
+        manufacturingSteps={manufacturingSteps}
+        tourLocationsCount={tourLocations.length}
+        shopStatus={shopStatus}
         totalProductsCount={allProducts.length}
       />
     </>

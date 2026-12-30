@@ -92,6 +92,7 @@ export function ShowroomCanvas({
   wallBays = 2,
   wallHeight = 1.6,
   wallDecorative = true,
+  glbUrl,
   fallback,
 }: {
   kind: ShowroomModelKind;
@@ -104,6 +105,7 @@ export function ShowroomCanvas({
   wallBays?: number;
   wallHeight?: number;
   wallDecorative?: boolean;
+  glbUrl?: string | null;
   fallback: ReactNode;
 }) {
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
@@ -164,6 +166,7 @@ export function ShowroomCanvas({
             wallBays={wallBays}
             wallHeight={wallHeight}
             wallDecorative={wallDecorative}
+            glbUrl={glbUrl}
           />
           <ContactShadows
             position={[0, 0.005, 0]}

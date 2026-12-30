@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { VirtualShowroomClient } from "@/features/showroom/VirtualShowroomClient";
 import { getSiteSettings } from "@/services/data-service";
+import { getProduct3DAssets } from "@/services/showroom-service";
 
 export const metadata: Metadata = {
   title: "3D Virtual Showroom",
@@ -11,7 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ShowroomPage() {
-  const settings = await getSiteSettings();
+  const [settings, assets] = await Promise.all([
+    getSiteSettings(),
+    getProduct3DAssets(),
+  ]);
 
   return (
     <div className="bg-canvas py-10 sm:py-14">
@@ -37,6 +41,7 @@ export default async function ShowroomPage() {
           phoneE164={settings.phone_e164}
           mapsUrl={settings.google_maps_url}
           address={settings.address}
+          assets={assets}
         />
       </div>
     </div>

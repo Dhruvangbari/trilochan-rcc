@@ -132,11 +132,9 @@ export function EnquiryForm({
             </p>
             {referenceCode ? (
               <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-sm border border-emerald-700/30 bg-surface px-3 py-1.5 text-xs text-ink">
-                <span>Tracking Reference:</span>
+                <span>Enquiry Reference:</span>
                 <strong className="font-mono text-accent-accessible">{referenceCode}</strong>
-                <a href="/track" className="underline hover:text-accent-accessible">
-                  Track status
-                </a>
+                <span>(share this when calling or visiting)</span>
               </p>
             ) : null}
             <div className="mt-6 flex flex-wrap gap-3">

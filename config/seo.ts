@@ -9,11 +9,11 @@ export const seoConfig = {
   keywords: [
     "Trilochan RCC Boisar",
     "RCC products in Boisar",
-    "RCC compound wall in Boisar",
     "Cement pots in Boisar",
-    "Cement garden benches in Palghar",
-    "RCC chamber covers in Boisar",
-    "Precast concrete products in Palghar",
-    "Cement jali in Boisar",
+    "Garden benches in Boisar",
+    "RCC compound walls in Palghar",
+    "Cement planters in Boisar",
+    "Cement jali in Palghar",
+    "Precast concrete products in Boisar",
   ],
 } as const;

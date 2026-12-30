@@ -1,21 +1,33 @@
 "use client";
 
-import Link from "next/link";
-import { LayoutGrid, MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Navigation, Phone } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
 import { buildGeneralEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 
+function pingEvent(eventType: "call_click" | "whatsapp_click" | "directions_click") {
+  try {
+    void fetch("/api/analytics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: eventType, path: window.location.pathname, device_type: "mobile" }),
+    });
+  } catch {
+    // Non-blocking
+  }
+}
+
 /**
- * Simple mobile bottom action bar: Call, Products, WhatsApp.
- * Clears iOS safe-area insets. MarketingLayout provides bottom padding so
- * this bar never covers footer links or form buttons.
+ * Mobile bottom action bar: Call, Directions, WhatsApp.
+ * Clears iOS safe-area insets.
  */
 export function MobileActionBar({
   phoneE164,
   whatsappNumber,
+  mapsUrl,
 }: {
   phoneE164: string;
   whatsappNumber: string;
+  mapsUrl: string;
 }) {
   const { t } = useLanguage();
   const waHref = buildWhatsAppUrl(buildGeneralEnquiryMessage(), whatsappNumber);
@@ -25,24 +37,29 @@ export function MobileActionBar({
       <div className="grid grid-cols-3 divide-x divide-border">
         <a
           href={`tel:${phoneE164}`}
+          onClick={() => pingEvent("call_click")}
           className="flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink active:bg-surface-muted"
         >
           <Phone className="h-4 w-4 text-accent-accessible" aria-hidden="true" />
           <span>{t.common.callNow}</span>
         </a>
 
-        <Link
-          href="/products"
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => pingEvent("directions_click")}
           className="flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-medium text-ink active:bg-surface-muted"
         >
-          <LayoutGrid className="h-4 w-4 text-ink" aria-hidden="true" />
-          <span>{t.nav.products}</span>
-        </Link>
+          <Navigation className="h-4 w-4 text-ink" aria-hidden="true" />
+          <span>Directions</span>
+        </a>
 
         <a
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => pingEvent("whatsapp_click")}
           className="flex min-h-15 flex-col items-center justify-center gap-0.5 bg-accent-accessible text-xs font-semibold text-white active:bg-accent-hover"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />

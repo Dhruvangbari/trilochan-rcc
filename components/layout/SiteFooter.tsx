@@ -60,26 +60,50 @@ export function SiteFooter({ settings }: { settings: SiteSettings }) {
               ))}
               <li>
                 <Link
+                  href="/visit"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Plan Your Visit
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/virtual-tour"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  360° Virtual Tour
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/garden-studio"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Garden Design Studio
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/videos"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Video Gallery
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/compare"
+                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
+                >
+                  Size Comparison
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/projects"
                   className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
                 >
                   Projects
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/estimator"
-                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
-                >
-                  Wall Preview
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/gallery"
-                  className="inline-flex min-h-8 items-center text-ink-inverse hover:text-accent"
-                >
-                  {t.nav.gallery}
                 </Link>
               </li>
               <li>

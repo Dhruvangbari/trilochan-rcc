@@ -1,9 +1,29 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { Component, Suspense, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
 import type { ShowroomModelKind } from "./showroom-catalog";
+
+class ModelLoadBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
+function AuthorizedGltfModel({ url }: { url: string }) {
+  const { scene } = useGLTF(url);
+  const cloned = useMemo(() => scene.clone(), [scene]);
+  return <primitive object={cloned} />;
+}
 
 /** Creates a subtle procedural concrete noise CanvasTexture (zero external download). */
 function useConcreteBumpTexture(): THREE.CanvasTexture | null {
@@ -386,6 +406,7 @@ export function ShowroomModelMesh({
   wallBays = 2,
   wallHeight = 1.6,
   wallDecorative = true,
+  glbUrl,
 }: {
   kind: ShowroomModelKind;
   color: string;
@@ -394,6 +415,7 @@ export function ShowroomModelMesh({
   wallBays?: number;
   wallHeight?: number;
   wallDecorative?: boolean;
+  glbUrl?: string | null;
 }) {
   const groupRef = useRef<THREE.Group | null>(null);
   const bump = useConcreteBumpTexture();
@@ -405,8 +427,8 @@ export function ShowroomModelMesh({
     }
   });
 
-  return (
-    <group ref={groupRef}>
+  const proceduralFallback = (
+    <>
       {kind === "pot" && <PotModel color={color} bump={bump} />}
       {kind === "pedestal" && (
         <PedestalUrnModel color={color} trimColor={accent} bump={bump} />
@@ -431,6 +453,20 @@ export function ShowroomModelMesh({
         <ChamberCoverModel color={color} trimColor={accent} bump={bump} />
       )}
       {kind === "jali" && <JaliPanelModel color={color} bump={bump} />}
+    </>
+  );
+
+  return (
+    <group ref={groupRef}>
+      {glbUrl ? (
+        <ModelLoadBoundary fallback={proceduralFallback}>
+          <Suspense fallback={proceduralFallback}>
+            <AuthorizedGltfModel url={glbUrl} />
+          </Suspense>
+        </ModelLoadBoundary>
+      ) : (
+        proceduralFallback
+      )}
     </group>
   );
 }

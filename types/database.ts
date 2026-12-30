@@ -30,12 +30,6 @@ export type QuotationStatus =
   | "rejected"
   | "expired";
 
-export interface ServiceablePincode {
-  pincode: string;
-  area: string;
-  estimated_note?: string | null;
-}
-
 export interface Project {
   id: string;
   slug: string;
@@ -240,9 +234,196 @@ export interface SiteSettings {
   seo_default_title: string;
   seo_default_description: string;
   google_site_verification: string | null;
+  google_review_url?: string | null;
+  google_business_url?: string | null;
+  shop_hours_json?: ShopHoursSchedule | null;
   social_links: SocialLinks;
-  serviceable_pincodes?: ServiceablePincode[];
   updated_at: string;
+}
+
+export interface ShopHoursDay {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+export type ShopHoursSchedule = Partial<
+  Record<"mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun", ShopHoursDay>
+>;
+
+export type VisitEnquiryStatus = "new" | "contacted" | "confirmed" | "closed";
+
+export interface VisitEnquiry {
+  id: string;
+  full_name: string;
+  mobile: string;
+  preferred_date: string | null;
+  preferred_time: string | null;
+  products_to_inspect: string | null;
+  message: string | null;
+  status: VisitEnquiryStatus;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CampaignTheme = "none" | "diwali" | "ganesh" | "gudi_padwa" | "new_year";
+
+export interface Campaign {
+  id: string;
+  name: string;
+  theme: CampaignTheme;
+  banner_text: string;
+  banner_text_mr: string | null;
+  banner_text_hi: string | null;
+  message: string | null;
+  offer_details: string | null;
+  accent_hex: string | null;
+  image_url: string | null;
+  start_date: string;
+  end_date: string;
+  is_enabled: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductStory {
+  id: string;
+  category: string;
+  title: string;
+  title_mr: string | null;
+  title_hi: string | null;
+  caption: string | null;
+  caption_mr: string | null;
+  caption_hi: string | null;
+  media_type: "image" | "video";
+  media_url: string;
+  thumbnail_url: string | null;
+  product_slug: string | null;
+  duration_sec: number;
+  start_date: string | null;
+  end_date: string | null;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductVideo {
+  id: string;
+  category: string;
+  title: string;
+  title_mr: string | null;
+  title_hi: string | null;
+  description: string | null;
+  video_url: string;
+  thumbnail_url: string | null;
+  caption_url: string | null;
+  orientation: "horizontal" | "vertical";
+  product_slug: string | null;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ManufacturingStep {
+  id: string;
+  step_number: number;
+  title: string;
+  title_mr: string | null;
+  title_hi: string | null;
+  body: string;
+  body_mr: string | null;
+  body_hi: string | null;
+  media_url: string | null;
+  media_type: "image" | "video";
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TourHotspot {
+  id: string;
+  location_id: string;
+  label: string;
+  note: string | null;
+  yaw: number;
+  pitch: number;
+  product_slug: string | null;
+  target_location_id: string | null;
+  created_at: string;
+}
+
+export interface TourLocation {
+  id: string;
+  name: string;
+  name_mr: string | null;
+  name_hi: string | null;
+  description: string | null;
+  panorama_url: string;
+  is_equirectangular: boolean;
+  sort_order: number;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+  hotspots?: TourHotspot[];
+}
+
+export interface Product3DAsset {
+  id: string;
+  product_slug: string;
+  glb_url: string | null;
+  usdz_url: string | null;
+  thumbnail_url: string | null;
+  height_cm: number | null;
+  width_cm: number | null;
+  depth_cm: number | null;
+  diameter_cm: number | null;
+  weight_kg: number | null;
+  ar_enabled: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type AnalyticsEventType =
+  | "page_view"
+  | "product_view"
+  | "category_view"
+  | "virtual_tour_view"
+  | "showroom_3d_view"
+  | "ar_launch"
+  | "story_view"
+  | "video_play"
+  | "call_click"
+  | "whatsapp_click"
+  | "directions_click"
+  | "visit_enquiry"
+  | "product_enquiry"
+  | "garden_studio_use"
+  | "estimator_use";
+
+export interface ShowroomAnalyticsSummary {
+  totalEvents: number;
+  dailyViews: number;
+  weeklyViews: number;
+  monthlyViews: number;
+  contactClicks: {
+    call: number;
+    whatsapp: number;
+    directions: number;
+  };
+  enquiries: {
+    visit: number;
+    product: number;
+  };
+  featureUsage: Array<{ label: string; count: number }>;
+  topProducts: Array<{ label: string; count: number }>;
+  deviceBreakdown: Array<{ device: string; count: number }>;
+  conversionRatePct: number;
 }
 
 export interface EstimatorSettings {

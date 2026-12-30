@@ -123,7 +123,7 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
           </button>
 
           <Link
-            href="/contact"
+            href="/visit"
             className={buttonClasses({
               variant: "primary",
               size: "sm",
@@ -205,24 +205,45 @@ export function SiteHeader({ settings }: { settings: SiteSettings }) {
             })}
 
             <Link
+              href="/visit"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Plan Your Visit
+            </Link>
+
+            <Link
+              href="/virtual-tour"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              360° Virtual Tour
+            </Link>
+
+            <Link
+              href="/garden-studio"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Garden Design Studio
+            </Link>
+
+            <Link
+              href="/videos"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Product Videos
+            </Link>
+
+            <Link
+              href="/compare"
+              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
+            >
+              Size Comparison
+            </Link>
+
+            <Link
               href="/projects"
               className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
             >
               Projects
-            </Link>
-
-            <Link
-              href="/estimator"
-              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
-            >
-              Wall Preview
-            </Link>
-
-            <Link
-              href="/gallery"
-              className="flex min-h-12 items-center border-b border-border text-base font-medium text-ink"
-            >
-              {t.nav.gallery}
             </Link>
 
             <Link

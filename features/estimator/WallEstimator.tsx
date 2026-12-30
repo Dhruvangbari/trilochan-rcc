@@ -404,8 +404,8 @@ export function WallEstimator({
                 Estimate saved! Reference:{" "}
                 <span className="font-mono text-ink">{savedRef}</span>
               </p>
-              <Link href="/track" className="mt-1 inline-block underline">
-                Track enquiry status →
+              <Link href="/visit" className="mt-1 inline-block underline">
+                Plan a shop visit to discuss this →
               </Link>
             </div>
           ) : null}
