@@ -53,6 +53,7 @@ Without Supabase credentials in `.env.local`, the app runs in **Local Demo Mode*
 | `npm test` | Automated unit tests (`node --test`) |
 | `npx tsc --noEmit` | Strict TypeScript check |
 
+
 ## Documentation
 
 - [LEARNING.md](./LEARNING.md) — Beginner-friendly explanations for every module (including responsive design & Phase 4 features)
