@@ -180,14 +180,14 @@ export function HomeExperience({
                   )}
             </p>
 
-            {/* 4 Primary Actions */}
-            <div className="mt-7 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+            {/* 4 Primary Actions (full-width stacked on phones to prevent horizontal overflow) */}
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               <Link
                 href="/products"
                 className={buttonClasses({
                   variant: "primary",
                   size: "lg",
-                  className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
+                  className: "min-h-12 w-full justify-center px-5 font-sans text-sm tracking-normal normal-case sm:w-auto sm:px-6",
                 })}
               >
                 Explore Products
@@ -199,7 +199,7 @@ export function HomeExperience({
                 className={buttonClasses({
                   variant: "dark",
                   size: "lg",
-                  className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
+                  className: "min-h-12 w-full justify-center px-5 font-sans text-sm tracking-normal normal-case sm:w-auto sm:px-6",
                 })}
               >
                 <Box className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -211,7 +211,7 @@ export function HomeExperience({
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
-                  className: "min-h-12 whitespace-nowrap px-3 font-sans text-sm tracking-normal normal-case sm:px-6",
+                  className: "min-h-12 w-full justify-center px-5 font-sans text-sm tracking-normal normal-case sm:w-auto sm:px-6",
                 })}
               >
                 <CalendarCheck className="h-4 w-4 shrink-0 text-accent-accessible" aria-hidden="true" />
@@ -226,7 +226,7 @@ export function HomeExperience({
                 className={buttonClasses({
                   variant: "outline",
                   size: "lg",
-                  className: "min-h-12 whitespace-nowrap border-emerald-700/40 px-3 font-sans text-sm tracking-normal text-emerald-800 normal-case hover:bg-emerald-50 sm:px-6",
+                  className: "min-h-12 w-full justify-center border-emerald-700/40 px-5 font-sans text-sm tracking-normal text-emerald-800 normal-case hover:bg-emerald-50 sm:w-auto sm:px-6",
                 })}
               >
                 <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
