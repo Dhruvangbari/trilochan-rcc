@@ -1,15 +1,38 @@
 "use client";
 
-import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Component,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Canvas, useThree } from "@react-three/fiber";
-import { ContactShadows, OrbitControls } from "@react-three/drei";
+import {
+  ContactShadows,
+  Environment,
+  Lightformer,
+  OrbitControls,
+} from "@react-three/drei";
+import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { ShowroomModelMesh } from "./ShowroomModels";
 import {
+  DimensionAnnotations,
+  ProductHotspots,
+  ScaleReferences,
+} from "./ShowroomOverlays";
+import type { GraphicsQuality } from "./pbr-textures";
+import {
   SHOWROOM_ENVIRONMENTS,
+  type CameraPreset,
   type ShowroomEnvironment,
+  type ShowroomHotspot,
   type ShowroomModelKind,
 } from "./showroom-catalog";
+import type { DimensionUnit } from "@/lib/utils/units";
+import type { Locale, Product3DAsset } from "@/types/database";
 
 function detectWebGLSupport(): boolean {
   try {
@@ -36,90 +59,219 @@ class CanvasErrorBoundary extends Component<
   }
 }
 
+export interface CameraSyncState {
+  position: [number, number, number];
+  target: [number, number, number];
+  sourceId: string;
+}
+
+function getPresetPosition(
+  preset: CameraPreset,
+  dist: number,
+  targetY: number
+): [number, number, number] {
+  switch (preset) {
+    case "front":
+      return [0, targetY + dist * 0.08, dist];
+    case "rear":
+      return [0, targetY + dist * 0.08, -dist];
+    case "left":
+      return [-dist, targetY + dist * 0.08, 0];
+    case "right":
+      return [dist, targetY + dist * 0.08, 0];
+    case "top":
+      return [0, dist * 1.15, 0.08];
+    case "isometric":
+    default:
+      return [dist * 0.72, targetY + dist * 0.48, dist * 0.85];
+  }
+}
+
 function CameraController({
+  instanceId,
   resetTick,
   zoomStep,
-  kind,
+  preset,
+  nominalHeightM,
+  nominalWidthM,
+  materialCloseUp,
+  enablePan,
+  cameraPosOverride,
+  syncState,
+  onSyncChange,
+  onGlReady,
 }: {
+  instanceId: string;
   resetTick: number;
   zoomStep: { n: number; delta: number };
-  kind: ShowroomModelKind;
+  preset: CameraPreset;
+  nominalHeightM: number;
+  nominalWidthM: number;
+  materialCloseUp: boolean;
+  enablePan: boolean;
+  cameraPosOverride?: { x: number; y: number; z: number } | null;
+  syncState?: CameraSyncState | null;
+  onSyncChange?: (state: CameraSyncState) => void;
+  onGlReady?: (gl: THREE.WebGLRenderer) => void;
 }) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
+  const isApplyingSyncRef = useRef(false);
 
   useEffect(() => {
-    const dist = kind === "wall" ? 5.6 : kind === "bench" ? 4.2 : 3.5;
-    camera.position.set(dist * 0.72, dist * 0.56, dist * 0.85);
-    camera.lookAt(0, kind === "wall" ? 0.9 : 0.7, 0);
-    if (controlsRef.current) {
-      controlsRef.current.target.set(0, kind === "wall" ? 0.9 : 0.7, 0);
-      controlsRef.current.update();
-    }
-  }, [resetTick, kind, camera]);
+    if (onGlReady) onGlReady(gl);
+  }, [gl, onGlReady]);
 
+  // Apply preset / reset / material close-up framing
+  useEffect(() => {
+    const span = Math.max(nominalHeightM, nominalWidthM, 0.5);
+    const dist = materialCloseUp ? span * 1.05 : Math.max(1.15, span * 2.15);
+    const targetY = Math.max(0.12, nominalHeightM * 0.48);
+
+    if (cameraPosOverride && preset === "isometric" && !materialCloseUp && resetTick === 0) {
+      camera.position.set(cameraPosOverride.x, cameraPosOverride.y, cameraPosOverride.z);
+    } else {
+      const [px, py, pz] = getPresetPosition(preset, dist, targetY);
+      camera.position.set(px, py, pz);
+    }
+    if (controlsRef.current) {
+      controlsRef.current.target.set(0, targetY, 0);
+      controlsRef.current.update();
+    } else {
+      camera.lookAt(0, targetY, 0);
+    }
+  }, [resetTick, preset, nominalHeightM, nominalWidthM, materialCloseUp, camera, cameraPosOverride]);
+
+  // Apply discrete +/- button zoom
   useEffect(() => {
     if (zoomStep.n === 0 || !controlsRef.current) return;
     const target = controlsRef.current.target;
     const offset = camera.position.clone().sub(target);
-    const nextLen = Math.min(9, Math.max(1.8, offset.length() * zoomStep.delta));
+    const nextLen = Math.min(12, Math.max(0.4, offset.length() * zoomStep.delta));
     offset.setLength(nextLen);
     camera.position.copy(target).add(offset);
     controlsRef.current.update();
   }, [zoomStep, camera]);
 
+  // Apply external synchronized camera updates in Compare mode
+  useEffect(() => {
+    if (!syncState || syncState.sourceId === instanceId || !controlsRef.current) return;
+    isApplyingSyncRef.current = true;
+    camera.position.set(...syncState.position);
+    controlsRef.current.target.set(...syncState.target);
+    controlsRef.current.update();
+    isApplyingSyncRef.current = false;
+  }, [syncState, instanceId, camera]);
+
   return (
     <OrbitControls
       ref={controlsRef}
-      enablePan={false}
+      enablePan={enablePan}
       enableDamping
-      dampingFactor={0.07}
-      minDistance={1.8}
-      maxDistance={9}
-      maxPolarAngle={Math.PI / 2 - 0.04}
+      dampingFactor={0.08}
+      minDistance={0.4}
+      maxDistance={12}
+      maxPolarAngle={Math.PI / 2 - 0.03}
+      onEnd={() => {
+        if (!onSyncChange || isApplyingSyncRef.current || !controlsRef.current) return;
+        const p = camera.position;
+        const t = controlsRef.current.target;
+        onSyncChange({
+          sourceId: instanceId,
+          position: [p.x, p.y, p.z],
+          target: [t.x, t.y, t.z],
+        });
+      }}
     />
   );
 }
 
 export function ShowroomCanvas({
+  instanceId = "main",
   kind,
   color,
   trimColor,
-  environment = "studio",
+  environment = "white-studio",
+  quality = "medium",
   autoRotate = true,
+  wireframe = false,
+  exploded = false,
+  materialCloseUp = false,
+  showMeasurements = false,
+  showHotspots = false,
+  hotspots = [],
+  activeHotspotId = null,
+  onSelectHotspot,
+  showHuman = false,
+  showDoor = false,
+  showRuler = false,
+  showGrid = false,
+  unit = "cm",
+  locale = "en",
+  asset = null,
+  nominalHeightM = 0.6,
+  nominalWidthM = 0.6,
+  nominalDepthM = 0.6,
+  preset = "isometric",
   resetTick = 0,
   zoomStep = { n: 0, delta: 1 },
   wallBays = 2,
   wallHeight = 1.6,
-  wallDecorative = true,
-  glbUrl,
+  enablePan = true,
+  syncState = null,
+  onSyncChange,
+  onCaptureReady,
   fallback,
 }: {
+  instanceId?: string;
   kind: ShowroomModelKind;
   color: string;
   trimColor?: string;
   environment?: ShowroomEnvironment;
+  quality?: GraphicsQuality;
   autoRotate?: boolean;
+  wireframe?: boolean;
+  exploded?: boolean;
+  materialCloseUp?: boolean;
+  showMeasurements?: boolean;
+  showHotspots?: boolean;
+  hotspots?: ShowroomHotspot[];
+  activeHotspotId?: string | null;
+  onSelectHotspot?: (hs: ShowroomHotspot) => void;
+  showHuman?: boolean;
+  showDoor?: boolean;
+  showRuler?: boolean;
+  showGrid?: boolean;
+  unit?: DimensionUnit;
+  locale?: Locale;
+  asset?: Product3DAsset | null;
+  nominalHeightM?: number;
+  nominalWidthM?: number;
+  nominalDepthM?: number;
+  preset?: CameraPreset;
   resetTick?: number;
   zoomStep?: { n: number; delta: number };
   wallBays?: number;
   wallHeight?: number;
-  wallDecorative?: boolean;
-  glbUrl?: string | null;
+  enablePan?: boolean;
+  syncState?: CameraSyncState | null;
+  onSyncChange?: (state: CameraSyncState) => void;
+  onCaptureReady?: (captureFn: () => string | null) => void;
   fallback: ReactNode;
 }) {
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
+  const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setWebglOk(detectWebGLSupport());
   }, []);
 
-  if (webglOk === false) return <>{fallback}</>;
+  if (webglOk === false || contextLost) return <>{fallback}</>;
   if (webglOk === null) {
     return (
       <div className="flex h-full w-full items-center justify-center bg-surface-muted text-sm text-ink-muted">
-        Initializing 3D showroom…
+        Initializing 3D studio…
       </div>
     );
   }
@@ -128,33 +280,108 @@ export function ShowroomCanvas({
     SHOWROOM_ENVIRONMENTS.find((e) => e.id === environment) ??
     SHOWROOM_ENVIRONMENTS[0];
 
+  const dpr: [number, number] =
+    quality === "low" ? [0.75, 1] : quality === "high" ? [1, 2] : [1, 1.5];
+  const shadowSize = quality === "low" ? 512 : quality === "high" ? 2048 : 1024;
+  const scaleRefOffsetX = Math.max(0.75, nominalWidthM / 2 + 0.52);
+
   return (
     <CanvasErrorBoundary fallback={fallback}>
       <Canvas
-        shadows
-        dpr={[1, 1.75]}
-        camera={{ position: [2.6, 2.0, 3.0], fov: 40 }}
-        gl={{ antialias: true, powerPreference: "default" }}
+        shadows={quality !== "low"}
+        dpr={dpr}
+        camera={{ fov: 38, near: 0.05, far: 80 }}
+        gl={{
+          antialias: quality !== "low",
+          powerPreference: "default",
+          preserveDrawingBuffer: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: env.id === "dark-studio" ? 1.08 : 1.0,
+        }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            setContextLost(true);
+          });
+          gl.domElement.addEventListener("webglcontextrestored", () => {
+            setContextLost(false);
+          });
+          if (onCaptureReady) {
+            onCaptureReady(() => {
+              try {
+                return gl.domElement.toDataURL("image/png");
+              } catch {
+                return null;
+              }
+            });
+          }
+        }}
         className="h-full w-full touch-none"
       >
         <color attach="background" args={[env.bg]} />
-        <ambientLight intensity={env.ambientIntensity} />
+
+        {/* Studio three-point + hemisphere + procedural Lightformer reflections */}
+        <hemisphereLight
+          args={[env.hemiSky, env.hemiGround, env.hemiIntensity]}
+        />
         <directionalLight
-          position={[5, 7, 4]}
+          position={[4.5, 6.5, 3.8]}
           intensity={env.keyIntensity}
           color={env.keyLightColor}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+          castShadow={quality !== "low"}
+          shadow-mapSize-width={shadowSize}
+          shadow-mapSize-height={shadowSize}
           shadow-camera-near={0.5}
-          shadow-camera-far={20}
+          shadow-camera-far={22}
+          shadow-bias={-0.0004}
         />
-        <directionalLight position={[-4, 3, -3]} intensity={0.6} color="#E6EEF8" />
+        <directionalLight
+          position={[-4, 3.5, -3.5]}
+          intensity={env.rimIntensity}
+          color={env.rimLightColor}
+        />
 
-        {/* Floor plane */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-          <planeGeometry args={[28, 28]} />
-          <meshStandardMaterial color={env.floorColor} roughness={0.95} />
+        {quality !== "low" ? (
+          <Environment resolution={128} frames={1}>
+            <Lightformer
+              form="rect"
+              intensity={1.5}
+              position={[0, 6, 2]}
+              scale={[8, 4, 1]}
+              rotation={[Math.PI / 2, 0, 0]}
+              color="#FFFFFF"
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.9}
+              position={[-5, 2, 0]}
+              scale={[4, 4, 1]}
+              rotation={[0, Math.PI / 2, 0]}
+              color="#DDE8F5"
+            />
+            <Lightformer
+              form="rect"
+              intensity={0.7}
+              position={[5, 2, -2]}
+              scale={[4, 3, 1]}
+              rotation={[0, -Math.PI / 2, 0]}
+              color="#FFF0DF"
+            />
+          </Environment>
+        ) : null}
+
+        {/* Ground plane */}
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, -0.004, 0]}
+          receiveShadow
+        >
+          <planeGeometry args={[32, 32]} />
+          <meshStandardMaterial
+            color={env.floorColor}
+            roughness={env.floorRoughness}
+            metalness={0}
+          />
         </mesh>
 
         <Suspense fallback={null}>
@@ -162,22 +389,66 @@ export function ShowroomCanvas({
             kind={kind}
             color={color}
             trimColor={trimColor}
-            autoRotate={autoRotate}
+            autoRotate={autoRotate && !showMeasurements && !showHotspots}
+            wireframe={wireframe}
+            exploded={exploded}
+            quality={quality}
             wallBays={wallBays}
             wallHeight={wallHeight}
-            wallDecorative={wallDecorative}
-            glbUrl={glbUrl}
+            glbUrl={asset?.glb_url ?? null}
+            modelScale={asset?.model_scale ?? 1}
+            rotationYDeg={asset?.rotation_y_deg ?? 0}
           />
+
+          <ScaleReferences
+            showHuman={showHuman}
+            showDoor={showDoor}
+            showRuler={showRuler}
+            showGrid={showGrid}
+            offsetX={scaleRefOffsetX}
+          />
+
+          {showMeasurements ? (
+            <DimensionAnnotations
+              asset={asset}
+              nominalHeightM={nominalHeightM}
+              nominalWidthM={nominalWidthM}
+              nominalDepthM={nominalDepthM}
+              unit={unit}
+              locale={locale}
+            />
+          ) : null}
+
+          {showHotspots && onSelectHotspot ? (
+            <ProductHotspots
+              hotspots={hotspots}
+              activeId={activeHotspotId}
+              onSelect={onSelectHotspot}
+            />
+          ) : null}
+
           <ContactShadows
-            position={[0, 0.005, 0]}
-            opacity={0.38}
-            scale={8}
-            blur={2.2}
-            far={4}
+            position={[0, 0.002, 0]}
+            opacity={env.shadowOpacity}
+            scale={6}
+            blur={2.4}
+            far={3.5}
           />
         </Suspense>
 
-        <CameraController resetTick={resetTick} zoomStep={zoomStep} kind={kind} />
+        <CameraController
+          instanceId={instanceId}
+          resetTick={resetTick}
+          zoomStep={zoomStep}
+          preset={preset}
+          nominalHeightM={nominalHeightM}
+          nominalWidthM={nominalWidthM}
+          materialCloseUp={materialCloseUp}
+          enablePan={enablePan}
+          cameraPosOverride={asset?.camera_pos_json ?? null}
+          syncState={syncState}
+          onSyncChange={onSyncChange}
+        />
       </Canvas>
     </CanvasErrorBoundary>
   );

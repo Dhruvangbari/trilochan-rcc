@@ -1,9 +1,12 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Box,
   Download,
   ImagePlus,
+  LayoutGrid,
   MessageCircle,
   Plus,
   Redo2,
@@ -11,6 +14,18 @@ import {
   Trash2,
   Undo2,
 } from "lucide-react";
+
+const Garden3DScene = dynamic(
+  () => import("./Garden3DScene").then((m) => m.Garden3DScene),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-96 items-center justify-center rounded-sm border border-border bg-surface text-sm text-ink-muted">
+        Loading 3D garden preview…
+      </div>
+    ),
+  }
+);
 import { buttonClasses } from "@/components/ui/Button";
 import { trackShowroomEvent } from "@/components/ui/AnalyticsPing";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -54,6 +69,7 @@ export function GardenStudioClient({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const nextUidRef = useRef(1);
 
+  const [studioMode, setStudioMode] = useState<"2d" | "3d">("2d");
   const [backdrop, setBackdrop] = useState<BackdropId>("garden");
   const [customPhotoUrl, setCustomPhotoUrl] = useState<string | null>(null);
   const [items, setItems] = useState<CanvasItem[]>([]);
@@ -341,6 +357,40 @@ export function GardenStudioClient({
 
   return (
     <div className="space-y-6">
+      {/* 2D Fast Fallback / Optional 3D Garden Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-border bg-surface p-3">
+        <div className="inline-flex rounded-sm border border-border-strong bg-canvas p-0.5">
+          <button
+            type="button"
+            onClick={() => setStudioMode("2d")}
+            className={cn(
+              "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold",
+              studioMode === "2d" ? "bg-charcoal-900 text-white" : "text-ink-secondary"
+            )}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+            2D Photo Canvas
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioMode("3d")}
+            className={cn(
+              "inline-flex min-h-9 items-center gap-1.5 rounded-sm px-3 text-xs font-semibold",
+              studioMode === "3d" ? "bg-charcoal-900 text-white" : "text-ink-secondary"
+            )}
+          >
+            <Box className="h-3.5 w-3.5" aria-hidden="true" />
+            3D Garden Preview
+          </button>
+        </div>
+        <p className="text-xs text-ink-muted">
+          2D mode is instant on every phone; switch to 3D for rotating previews.
+        </p>
+      </div>
+
+      {studioMode === "3d" ? <Garden3DScene /> : null}
+
+      <div className={cn("space-y-6", studioMode === "3d" && "hidden")}>
       <div className="rounded-sm border border-border bg-surface p-4 text-xs leading-5 text-ink-secondary">
         <strong className="text-ink">Illustrative Planning Canvas:</strong>{" "}
         Any space photograph you upload stays strictly inside your browser — it is
@@ -555,6 +605,7 @@ export function GardenStudioClient({
             </a>
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

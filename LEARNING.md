@@ -397,3 +397,43 @@ Permissions-Policy: camera=(), microphone=(self), geolocation=(), browsing-topic
   - `enquiries`, `visit_enquiries`, and `analytics_events` return **0 rows** anonymously.
   - `INSERT INTO public.products` throws `insufficient_privilege`.
 - **Security Advisors review:** Verify every `SECURITY DEFINER` function (`is_admin()`, `track_enquiry_status()`) pins `SET search_path TO 'public'` and leaks zero private PII.
+
+
+---
+
+## Module 15 — Hyper-Realistic 3D Product Configurator
+
+### 1. Three.js Geometry, `LatheGeometry` & `ExtrudeGeometry`
+- **Mesh** = **Geometry** (vertices, triangles, normals, UVs) + **Material** (how light responds).
+- **`LatheGeometry`** sweeps a 2D `[radius, height]` profile 360° around the Y-axis — ideal for hollow spiral pots, round ribbed pots, fluted chalices, pedestal urns, and bowl planters (`buildHollowLathe()` in [ShowroomModels.tsx](file:///d:/TriLochan/features/showroom/ShowroomModels.tsx)). By stepping down inside the outer curve, every pot gets a **true hollow interior** and bottom drainage hole ring instead of a fake flat lid!
+- **`ExtrudeGeometry`** takes a 2D `THREE.Shape` with `Path` **holes** and pushes it into 3D with smooth bevels — used for hollow square pots, hollow rectangular troughs, and the geometric X-lattice ventilation cutouts in `JaliPanelModel`.
+
+### 2. PBR Materials, UV Mapping & Procedural Texture Maps
+Physically Based Rendering (`meshStandardMaterial`) simulates realistic matte concrete (never glossy plastic!) via 4 coordinated texture maps generated deterministically in [pbr-textures.ts](file:///d:/TriLochan/features/showroom/pbr-textures.ts):
+1. **Base Color (`map`)**: subtle mineral trowel streaks and pore darkening (neutral greyscale so `color` tints cleanly to terracotta red, grey, ivory, blue, or yellow).
+2. **Normal Map (`normalMap`)**: computed via a **Sobel gradient filter** from a procedural heightfield so micro-pores catch directional light without extra triangles.
+3. **Roughness Map (`roughnessMap`)**: matte concrete `0.78–0.96` so edges stay natural and non-plastic.
+4. **Ambient Occlusion (`aoMap`)**: darkens recessed air pockets slightly.
+- **UV Mapping & Tiling:** `wrapS/wrapT = RepeatWrapping` with `repeat.set(2, 2)` lets compact 128/256/512px textures cover large slabs seamlessly.
+
+### 3. Camera Projection, Coordinate Systems & Orbit Controls
+- Three.js uses a **right-handed Y-up coordinate system** (`+Y` up, `+Z` toward viewer, `1 unit ≈ 1 metre`).
+- **`PerspectiveCamera`** (`fov: 38`) creates natural depth; `CameraController` in [ShowroomCanvas.tsx](file:///d:/TriLochan/features/showroom/ShowroomCanvas.tsx) maps 6 presets (`front`, `rear`, `left`, `right`, `top`, `isometric`) relative to each model's bounding height/width.
+- **`OrbitControls`** handles mouse drag, pan, scroll zoom, touch pinch-to-zoom, and emits `onEnd` camera coordinates so **Compare Mode** ([ShowroomComparePanel.tsx](file:///d:/TriLochan/features/showroom/ShowroomComparePanel.tsx)) synchronizes up to 3 cameras simultaneously!
+
+### 4. GLB/GLTF Overrides, Model Scaling & Raycasting
+- `useGLTF(url)` loads owner-uploaded **GLB/GLTF** models seamlessly inside `<ModelLoadBoundary>`, applying `model_scale` and `rotation_y_deg` from `product_3d_assets` (extended via [0005_3d_configurator.sql](file:///d:/TriLochan/supabase/migrations/0005_3d_configurator.sql)).
+- **Raycasting** powers pointer picking in [Garden3DScene.tsx](file:///d:/TriLochan/features/garden-studio/Garden3DScene.tsx) (`onClick={(e) => { e.stopPropagation(); setSelectedUid(it.uid); }}`): Three.js casts a ray from the camera through the tapped pixel to select the closest placed bench or planter.
+
+### 5. Measurement Annotations & Lossless Unit Conversions
+- Stored database dimensions remain strictly in **centimetres (`*_cm`)**.
+- [units.ts](file:///d:/TriLochan/lib/utils/units.ts) converts `cm → mm / in / ft` cleanly at display time with EN/MR/HI labels.
+- [ShowroomOverlays.tsx](file:///d:/TriLochan/features/showroom/ShowroomOverlays.tsx) renders 3D `<Line>` dimensions with HTML labels **strictly when verified DB values exist**, otherwise displaying *"Contact owner for exact measurements."*
+
+### 6. AR Placement, GPU Performance & Compression
+- **AR** launches native OS viewers (**iOS Quick Look** `rel="ar"` USDZ / **Android Scene Viewer** GLB) strictly when `ar_enabled`, verified dimensions, and an actual model file all exist — zero unsolicited camera prompts.
+- **GPU Optimization:**
+  - Selectable **Low / Balanced / High** quality tiers scale texture resolution (`128`/`256`/`512`), `dpr`, `shadows`, `Environment` lightformers, and radial segments (`24`/`36`/`48`).
+  - Explicit `dispose()` on geometries and `CanvasTexture`s prevents GPU memory leaks.
+  - `webglcontextlost` / `webglcontextrestored` events fall back gracefully to real yard photographs.
+  - When uploading real `.glb` files in `/admin/3d-assets`, compress geometry with **Draco / Meshopt** (`gltf-transform`) and textures with **KTX2 / WebP** to keep mobile downloads under a few MB.

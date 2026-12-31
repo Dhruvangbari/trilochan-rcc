@@ -128,6 +128,20 @@ const optionalPositiveNum = z
   .optional()
   .transform((v) => (v === undefined || v === "" || v === null ? null : v));
 
+export const product3DHotspotSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(320),
+  position: z.tuple([z.coerce.number().min(-10).max(10), z.coerce.number().min(-10).max(10), z.coerce.number().min(-10).max(10)]),
+});
+
+export const product3DFinishSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  label: z.string().trim().min(1).max(60),
+  hex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Use hex like #B84933."),
+  trimHex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+});
+
 export const product3DAssetSchema = z.object({
   product_slug: z.string().trim().min(2).max(140),
   glb_url: safeOptionalUrlSchema,
@@ -137,7 +151,25 @@ export const product3DAssetSchema = z.object({
   width_cm: optionalPositiveNum,
   depth_cm: optionalPositiveNum,
   diameter_cm: optionalPositiveNum,
+  inner_diameter_cm: optionalPositiveNum,
+  base_diameter_cm: optionalPositiveNum,
+  wall_thickness_cm: optionalPositiveNum,
+  seat_height_cm: optionalPositiveNum,
+  seat_depth_cm: optionalPositiveNum,
+  panel_height_cm: optionalPositiveNum,
+  panel_width_cm: optionalPositiveNum,
   weight_kg: optionalPositiveNum,
+  display_unit: z.enum(["cm", "mm", "in", "ft"]).default("cm"),
+  model_scale: z.coerce.number().positive().max(10).default(1),
+  rotation_y_deg: z.coerce.number().min(-360).max(360).default(0),
+  camera_pos_json: z
+    .object({ x: z.number(), y: z.number(), z: z.number() })
+    .optional()
+    .nullable(),
+  finishes_json: z.array(product3DFinishSchema).max(12).optional().nullable(),
+  hotspots_json: z.array(product3DHotspotSchema).max(12).optional().nullable(),
+  is_verified_model: z.boolean().default(false),
+  is_published: z.boolean().default(true),
   ar_enabled: z.boolean().default(false),
   notes: z.string().trim().max(400).optional().nullable(),
 });

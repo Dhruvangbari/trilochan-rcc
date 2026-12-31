@@ -42,6 +42,12 @@ import {
 } from "../lib/seo/json-ld";
 import { createInitialDemoDatabase } from "../services/demo-seed";
 import { SHOWROOM_ENVIRONMENTS, SHOWROOM_ITEMS } from "../features/showroom/showroom-catalog";
+import {
+  computeVerifiedScaleFactor,
+  convertFromCm,
+  formatDimension,
+  getDimensionLabel,
+} from "../lib/utils/units";
 
 describe("slugify", () => {
   it("converts product names into safe lowercase slugs", () => {
@@ -313,12 +319,21 @@ describe("Upgrade helpers & validation", () => {
     );
   });
 
-  it("exposes all 7 3D showroom categories with real product photos", () => {
-    assert.equal(SHOWROOM_ITEMS.length, 7);
-    assert.ok(SHOWROOM_ENVIRONMENTS.length >= 4);
+  it("exposes all 13 hyper-realistic 3D configurator models and lossless unit conversions", () => {
+    assert.equal(SHOWROOM_ITEMS.length, 13);
+    assert.equal(SHOWROOM_ENVIRONMENTS.length, 5);
     for (const item of SHOWROOM_ITEMS) {
       assert.ok(item.realPhotoUrl.startsWith("/images/products/"));
       assert.ok(item.finishes.length >= 2);
+      assert.ok(item.applicableDimensions.length >= 2);
     }
+    assert.equal(convertFromCm(30.48, "ft"), 1);
+    assert.equal(convertFromCm(2.54, "in"), 1);
+    assert.equal(convertFromCm(45, "mm"), 450);
+    assert.equal(formatDimension(50, "cm"), "50 cm");
+    assert.equal(formatDimension(null, "in"), null);
+    assert.equal(getDimensionLabel("height_cm", "mr"), "एकूण उंची");
+    assert.equal(computeVerifiedScaleFactor(null, 0.56), 1);
+    assert.ok(Math.abs(computeVerifiedScaleFactor(112, 0.56) - 2) < 0.01);
   });
 });

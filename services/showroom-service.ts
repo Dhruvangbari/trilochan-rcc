@@ -335,7 +335,9 @@ export async function deleteTourHotspot(id: string): Promise<void> {
 /* ============================================================================
    Product 3D & AR Assets + Verified Physical Dimensions
    ========================================================================== */
-export async function getProduct3DAssets(): Promise<Product3DAsset[]> {
+export async function getProduct3DAssets(options?: {
+  includeUnpublished?: boolean;
+}): Promise<Product3DAsset[]> {
   if (!isSupabaseConfigured()) return [];
   try {
     const supabase = await createSupabaseServerClient();
@@ -344,7 +346,9 @@ export async function getProduct3DAssets(): Promise<Product3DAsset[]> {
       .select("*")
       .order("product_slug", { ascending: true });
     if (error || !data) return [];
-    return data as Product3DAsset[];
+    const list = data as Product3DAsset[];
+    if (options?.includeUnpublished) return list;
+    return list.filter((a) => a.is_published !== false);
   } catch {
     return [];
   }
@@ -354,8 +358,13 @@ export async function saveProduct3DAsset(
   input: Product3DAssetInput
 ): Promise<Product3DAsset> {
   const supabase = await createSupabaseServerClient();
-  // Enforce safety rule: AR can only be enabled if at least a GLB or USDZ model exists
-  const canEnableAr = Boolean(input.ar_enabled && (input.glb_url || input.usdz_url));
+  // Enforce safety rule: AR can only be enabled if a real GLB or USDZ model exists AND verified dims exist
+  const hasAnyDim = Boolean(
+    input.height_cm || input.width_cm || input.depth_cm || input.diameter_cm
+  );
+  const canEnableAr = Boolean(
+    input.ar_enabled && hasAnyDim && (input.glb_url || input.usdz_url)
+  );
   const { data, error } = await supabase
     .from("product_3d_assets")
     .upsert(
@@ -368,7 +377,22 @@ export async function saveProduct3DAsset(
         width_cm: input.width_cm,
         depth_cm: input.depth_cm,
         diameter_cm: input.diameter_cm,
+        inner_diameter_cm: input.inner_diameter_cm,
+        base_diameter_cm: input.base_diameter_cm,
+        wall_thickness_cm: input.wall_thickness_cm,
+        seat_height_cm: input.seat_height_cm,
+        seat_depth_cm: input.seat_depth_cm,
+        panel_height_cm: input.panel_height_cm,
+        panel_width_cm: input.panel_width_cm,
         weight_kg: input.weight_kg,
+        display_unit: input.display_unit,
+        model_scale: input.model_scale,
+        rotation_y_deg: input.rotation_y_deg,
+        camera_pos_json: input.camera_pos_json ?? null,
+        finishes_json: input.finishes_json ?? null,
+        hotspots_json: input.hotspots_json ?? null,
+        is_verified_model: input.is_verified_model && Boolean(input.glb_url || input.usdz_url),
+        is_published: input.is_published,
         ar_enabled: canEnableAr,
         notes: input.notes || null,
       },
