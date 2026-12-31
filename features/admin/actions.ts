@@ -101,6 +101,26 @@ export async function signInAdminAction(input: {
   return { ok: true };
 }
 
+export async function resetAdminPasswordAction(email: string): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) {
+    return { ok: false, error: "Password reset requires Supabase Authentication." };
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    return { ok: false, error: "Enter a valid email address." };
+  }
+  try {
+    const supabase = await createSupabaseServerClient();
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trilochan-rcc.vercel.app";
+    await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${siteUrl}/admin/login`,
+    });
+  } catch {
+    // Return neutral response regardless to prevent email enumeration
+  }
+  return { ok: true };
+}
+
 export async function enableDevSandboxAction(): Promise<ActionResult> {
   if (!isDevSandboxAllowed()) {
     return {

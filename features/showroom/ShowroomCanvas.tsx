@@ -23,7 +23,10 @@ import {
   ProductHotspots,
   ScaleReferences,
 } from "./ShowroomOverlays";
-import type { GraphicsQuality } from "./pbr-textures";
+import {
+  resolveGraphicsQuality,
+  type GraphicsQualitySetting,
+} from "./pbr-textures";
 import {
   SHOWROOM_ENVIRONMENTS,
   type CameraPreset,
@@ -192,8 +195,8 @@ export function ShowroomCanvas({
   color,
   trimColor,
   environment = "white-studio",
-  quality = "medium",
-  autoRotate = true,
+  quality = "auto",
+  autoRotate = false,
   wireframe = false,
   exploded = false,
   materialCloseUp = false,
@@ -228,7 +231,7 @@ export function ShowroomCanvas({
   color: string;
   trimColor?: string;
   environment?: ShowroomEnvironment;
-  quality?: GraphicsQuality;
+  quality?: GraphicsQualitySetting;
   autoRotate?: boolean;
   wireframe?: boolean;
   exploded?: boolean;
@@ -261,10 +264,26 @@ export function ShowroomCanvas({
 }) {
   const [webglOk, setWebglOk] = useState<boolean | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const [inView, setInView] = useState(true);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setWebglOk(detectWebGLSupport());
+  }, []);
+
+  // Pause 3D rendering when viewer is scrolled out of the viewport
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setInView(entries[0].isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
   }, []);
 
   if (webglOk === false || contextLost) return <>{fallback}</>;
@@ -276,23 +295,28 @@ export function ShowroomCanvas({
     );
   }
 
+  const effectiveQuality = resolveGraphicsQuality(quality);
   const env =
     SHOWROOM_ENVIRONMENTS.find((e) => e.id === environment) ??
     SHOWROOM_ENVIRONMENTS[0];
 
   const dpr: [number, number] =
-    quality === "low" ? [0.75, 1] : quality === "high" ? [1, 2] : [1, 1.5];
-  const shadowSize = quality === "low" ? 512 : quality === "high" ? 2048 : 1024;
+    effectiveQuality === "low" ? [0.75, 1] : effectiveQuality === "high" ? [1, 1.75] : [1, 1.5];
+  const shadowSize = effectiveQuality === "low" ? 512 : 1024;
   const scaleRefOffsetX = Math.max(0.75, nominalWidthM / 2 + 0.52);
+  const activeRotate = inView && autoRotate && !showMeasurements && !showHotspots;
+  const frameloop = !inView ? "never" : activeRotate ? "always" : "demand";
 
   return (
+    <div ref={wrapperRef} className="h-full w-full">
     <CanvasErrorBoundary fallback={fallback}>
       <Canvas
-        shadows={quality !== "low"}
+        frameloop={frameloop}
+        shadows={effectiveQuality !== "low"}
         dpr={dpr}
         camera={{ fov: 38, near: 0.05, far: 80 }}
         gl={{
-          antialias: quality !== "low",
+          antialias: effectiveQuality !== "low",
           powerPreference: "default",
           preserveDrawingBuffer: true,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -328,7 +352,7 @@ export function ShowroomCanvas({
           position={[4.5, 6.5, 3.8]}
           intensity={env.keyIntensity}
           color={env.keyLightColor}
-          castShadow={quality !== "low"}
+          castShadow={effectiveQuality !== "low"}
           shadow-mapSize-width={shadowSize}
           shadow-mapSize-height={shadowSize}
           shadow-camera-near={0.5}
@@ -341,7 +365,7 @@ export function ShowroomCanvas({
           color={env.rimLightColor}
         />
 
-        {quality !== "low" ? (
+        {effectiveQuality !== "low" ? (
           <Environment resolution={128} frames={1}>
             <Lightformer
               form="rect"
@@ -389,10 +413,10 @@ export function ShowroomCanvas({
             kind={kind}
             color={color}
             trimColor={trimColor}
-            autoRotate={autoRotate && !showMeasurements && !showHotspots}
+            autoRotate={activeRotate}
             wireframe={wireframe}
             exploded={exploded}
-            quality={quality}
+            quality={effectiveQuality}
             wallBays={wallBays}
             wallHeight={wallHeight}
             glbUrl={asset?.glb_url ?? null}
@@ -428,6 +452,8 @@ export function ShowroomCanvas({
           ) : null}
 
           <ContactShadows
+            frames={1}
+            resolution={effectiveQuality === "low" ? 256 : 512}
             position={[0, 0.002, 0]}
             opacity={env.shadowOpacity}
             scale={6}
@@ -451,5 +477,6 @@ export function ShowroomCanvas({
         />
       </Canvas>
     </CanvasErrorBoundary>
+    </div>
   );
 }

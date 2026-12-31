@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -70,7 +71,11 @@ function normalizeEnquiry(e: Partial<Enquiry> & Pick<Enquiry, "id" | "full_name"
 /* ============================================================================
    Site Settings
    ========================================================================== */
-export async function getSiteSettings(): Promise<SiteSettings> {
+/**
+ * Memoized per request via React.cache() so layout + page + metadata share
+ * a single public database query (zero cross-user/session leakage).
+ */
+export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createSupabaseServerClient();
@@ -85,7 +90,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
     }
   }
   return readDemoDb().site_settings;
-}
+});
 
 export async function updateSiteSettings(input: SiteSettingsInput): Promise<SiteSettings> {
   const now = new Date().toISOString();

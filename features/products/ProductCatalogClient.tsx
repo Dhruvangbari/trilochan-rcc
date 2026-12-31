@@ -423,24 +423,30 @@ export function ProductCatalogClient({
               }
             />
           ) : viewMode === "grid" ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {filtered.map((product) => (
+            <div>
+              <h2 className="sr-only">Product Results</h2>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {filtered.map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   whatsappNumber={whatsappNumber}
                   view="grid"
+                  priority={idx < 2}
                 />
               ))}
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
-              {filtered.map((product) => (
+              <h2 className="sr-only">Product Results</h2>
+              {filtered.map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   whatsappNumber={whatsappNumber}
                   view="list"
+                  priority={idx < 2}
                 />
               ))}
             </div>

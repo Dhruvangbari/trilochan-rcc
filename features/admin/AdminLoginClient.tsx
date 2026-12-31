@@ -7,6 +7,7 @@ import { ArrowLeft, Lock, ShieldAlert, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
   enableDevSandboxAction,
+  resetAdminPasswordAction,
   signInAdminAction,
 } from "@/features/admin/actions";
 
@@ -21,7 +22,25 @@ export function AdminLoginClient({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [resetMode, setResetMode] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  async function handleResetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    setLoading(true);
+    const res = await resetAdminPasswordAction(email);
+    setLoading(false);
+    if (!res.ok) {
+      setError(res.error || "Could not send reset email.");
+      return;
+    }
+    setNotice(
+      "If that email is registered, a password reset link has been sent. Check your inbox and spam folder."
+    );
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -94,53 +113,109 @@ export function AdminLoginClient({
         ) : null}
 
         {mode === "supabase" ? (
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="admin-email"
-                className="mb-1.5 block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase"
+          resetMode ? (
+            <form onSubmit={handleResetPassword} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="reset-email"
+                  className="mb-1.5 block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase"
+                >
+                  Registered Admin Email
+                </label>
+                <input
+                  id="reset-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="min-h-11 w-full rounded-[2px] border border-border-strong bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
+                />
+              </div>
+              {error ? (
+                <p role="alert" className="text-xs text-accent-accessible">
+                  {error}
+                </p>
+              ) : null}
+              {notice ? (
+                <p role="status" className="border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-950">
+                  {notice}
+                </p>
+              ) : null}
+              <Button type="submit" disabled={loading} className="w-full" size="lg">
+                {loading ? "Sending Link…" : "Send Reset Link"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(false);
+                  setNotice(null);
+                  setError(null);
+                }}
+                className="w-full text-center text-xs font-medium text-ink-muted hover:text-ink"
               >
-                Admin Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="min-h-11 w-full rounded-[2px] border border-border-strong bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
-              />
-            </div>
+                Back to Sign In
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleLogin} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="admin-email"
+                  className="mb-1.5 block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase"
+                >
+                  Admin Email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="min-h-11 w-full rounded-[2px] border border-border-strong bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
+                />
+              </div>
 
-            <div>
-              <label
-                htmlFor="admin-password"
-                className="mb-1.5 block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase"
+              <div>
+                <label
+                  htmlFor="admin-password"
+                  className="mb-1.5 block font-mono text-[10px] font-medium tracking-[0.14em] text-ink-muted uppercase"
+                >
+                  Password
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="min-h-11 w-full rounded-[2px] border border-border-strong bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
+                />
+              </div>
+
+              {error ? (
+                <p role="alert" className="text-xs text-accent-accessible">
+                  {error}
+                </p>
+              ) : null}
+
+              <Button type="submit" disabled={loading} className="w-full" size="lg">
+                {loading ? "Signing in…" : "Sign In"}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetMode(true);
+                  setError(null);
+                }}
+                className="w-full text-center text-xs font-medium text-ink-muted hover:text-ink"
               >
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="min-h-11 w-full rounded-[2px] border border-border-strong bg-canvas px-3.5 text-base text-ink focus:border-ink focus:outline-none sm:text-sm"
-              />
-            </div>
-
-            {error ? (
-              <p role="alert" className="text-xs text-accent-accessible">
-                {error}
-              </p>
-            ) : null}
-
-            <Button type="submit" disabled={loading} className="w-full" size="lg">
-              {loading ? "Signing in…" : "Sign In"}
-            </Button>
-          </form>
+                Forgot password? Send recovery email
+              </button>
+            </form>
+          )
         ) : canUseDevSandbox ? (
           <div className="mt-6 space-y-4">
             {error ? (

@@ -437,3 +437,34 @@ Physically Based Rendering (`meshStandardMaterial`) simulates realistic matte co
   - Explicit `dispose()` on geometries and `CanvasTexture`s prevents GPU memory leaks.
   - `webglcontextlost` / `webglcontextrestored` events fall back gracefully to real yard photographs.
   - When uploading real `.glb` files in `/admin/3d-assets`, compress geometry with **Draco / Meshopt** (`gltf-transform`) and textures with **KTX2 / WebP** to keep mobile downloads under a few MB.
+
+
+---
+
+## Module 16 — Performance Profiling, Caching & Admin Auth Hardening
+
+### 1. Diagnosing Before Optimizing (Lighthouse + DB Profiling)
+Real mobile Lighthouse baseline audits caught our **exact** bottlenecks:
+- **`/showroom` TBT (`134,340 ms` → slashed!)**: `<ContactShadows>` without `frames={1}` re-rendered a blurred shadow-map render target **every single animation frame**, amplified by `autoRotate=true` on throttled mobile CPUs!
+- **`/products` LCP (`3.2 s`)**: Above-the-fold product card images defaulted to `loading="lazy"`; adding `priority={idx < 2}` in [ProductCatalogClient.tsx](file:///d:/TriLochan/features/products/ProductCatalogClient.tsx) preloads the hero cards immediately.
+- **`/` Duplicate DB query + artificial intro delay**: [page.tsx](file:///d:/TriLochan/app/(marketing)/page.tsx) previously called both `getProducts({ featuredOnly: true })` and `getProducts()`, and `BrandedLoader` blocked the screen with a hardcoded `620ms` timer (`350ms` fade) in `MarketingLayout`.
+
+### 2. Per-Request Caching (`React.cache()`) & Missing Indexes
+- **`React.cache()`** wraps `getSiteSettings()` in [data-service.ts](file:///d:/TriLochan/services/data-service.ts) so `MarketingLayout` and every child Server Component share **1 database query per HTTP request** with **zero cross-user leakage**.
+- **Composite indexes** ([0006_perf_indexes.sql](file:///d:/TriLochan/supabase/migrations/0006_perf_indexes.sql)) cover `(is_published, sort_order)` on `product_videos`, `tour_locations`, and `manufacturing_steps`.
+
+### 3. On-Demand 3D Rendering, Texture Caching & Viewport Pausing
+- **On-demand rendering (`frameloop`)** inside [ShowroomCanvas.tsx](file:///d:/TriLochan/features/showroom/ShowroomCanvas.tsx):
+  - `frameloop="never"` when scrolled off-screen (`IntersectionObserver`).
+  - `frameloop="demand"` when static (0% continuous CPU/GPU draw!).
+  - `frameloop="always"` only while the user enables Auto-Rotate inside the viewport.
+- **`<ContactShadows frames={1} />`** bakes the contact shadow once per scene mount instead of 60 times per second!
+- **Module-level PBR texture caching** ([pbr-textures.ts](file:///d:/TriLochan/features/showroom/pbr-textures.ts)) avoids recomputing 4 `ImageData` loops when switching between all 13 products.
+- **Auto quality tier (`resolveGraphicsQuality`)** picks `low` / `medium` / `high` based on viewport width, CPU cores, and device memory.
+
+### 4. Dynamic Imports & Code Splitting
+- Heavy modules (`ShowroomCanvas`, `PanoramaCanvas`, `Garden3DScene`) load strictly via `next/dynamic(..., { ssr: false })` on their dedicated routes — keeping the homepage completely free of Three.js JavaScript!
+
+### 5. Non-Enumerating Admin Password Recovery & Role Verification
+- [actions.ts](file:///d:/TriLochan/features/admin/actions.ts) (`resetAdminPasswordAction`) triggers Supabase Auth's official `resetPasswordForEmail()` and always returns a neutral success message so attackers cannot probe which email addresses exist.
+- Role escalation is strictly server-side: `profiles.role` defaults to `'viewer'`, and `signInAdminAction` signs out immediately if `profile?.role !== "admin"`.

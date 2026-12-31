@@ -15,10 +15,10 @@ import {
 } from "@/services/showroom-service";
 
 export default async function HomePage() {
+  // Fetch all public catalogue data in parallel — single getProducts() query
   const [
     settings,
     categories,
-    featuredProducts,
     allProducts,
     galleryPreview,
     campaigns,
@@ -28,7 +28,6 @@ export default async function HomePage() {
   ] = await Promise.all([
     getSiteSettings(),
     getCategories(),
-    getProducts({ featuredOnly: true }),
     getProducts(),
     getGalleryImages(),
     getCampaigns(),
@@ -41,7 +40,8 @@ export default async function HomePage() {
   const activeCampaign = campaigns[0] ?? null;
   const shopStatus = getShopOpenStatus(settings.shop_hours_json);
 
-  // Use the most recently updated products for the New Arrivals section
+  // Derive featured & new arrivals in memory (avoids duplicate DB join query)
+  const featuredProducts = allProducts.filter((p) => p.is_featured);
   const newArrivals = [...allProducts]
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, 4);

@@ -27,10 +27,12 @@ export function ProductCard({
   product,
   whatsappNumber,
   view = "grid",
+  priority = false,
 }: {
   product: Product;
   whatsappNumber: string;
   view?: "grid" | "list";
+  priority?: boolean;
 }) {
   const { locale, t } = useLanguage();
   const {
@@ -98,7 +100,8 @@ export function ProductCard({
             src={primaryImage?.url ?? ""}
             alt={primaryImage?.alt_text || name}
             fill
-            loading="lazy"
+            priority={priority}
+            loading={priority ? undefined : "lazy"}
             sizes={
               isList
                 ? "(max-width: 639px) 100vw, 224px"

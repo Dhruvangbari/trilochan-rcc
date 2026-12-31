@@ -3,7 +3,6 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingWhatsApp } from "@/components/layout/FloatingWhatsApp";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
-import { BrandedLoader } from "@/components/ui/BrandedLoader";
 import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import { ScrollToTop } from "@/components/ui/ScrollToTop";
 import { ServiceWorkerRegister } from "@/components/ui/ServiceWorkerRegister";
@@ -19,7 +18,6 @@ export default async function MarketingLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <BrandedLoader />
       <ServiceWorkerRegister />
       <Suspense fallback={null}>
         <NavigationProgress />

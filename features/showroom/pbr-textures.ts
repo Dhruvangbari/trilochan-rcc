@@ -1,6 +1,21 @@
 import * as THREE from "three";
 
 export type GraphicsQuality = "low" | "medium" | "high";
+export type GraphicsQualitySetting = "auto" | GraphicsQuality;
+
+/**
+ * Picks an optimal graphics tier for the user's device to protect mobile FPS/TBT.
+ */
+export function resolveGraphicsQuality(setting: GraphicsQualitySetting): GraphicsQuality {
+  if (setting !== "auto") return setting;
+  if (typeof window === "undefined") return "low";
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const mem = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
+  const smallScreen = window.innerWidth < 768;
+  if (smallScreen || cores <= 4 || mem <= 4) return "low";
+  if (cores >= 8 && mem >= 8 && window.innerWidth >= 1280) return "high";
+  return "medium";
+}
 
 export interface ConcretePbrMaps {
   colorMap: THREE.CanvasTexture;
@@ -24,8 +39,11 @@ const QUALITY_SIZE: Record<GraphicsQuality, number> = {
   high: 512,
 };
 
+// Module-level cache prevents regenerating 4 ImageData loops when switching products
+const cachedMaps = new Map<string, ConcretePbrMaps>();
+
 /**
- * Generates a deterministic set of seamless concrete PBR texture maps
+ * Returns a cached deterministic set of seamless concrete PBR texture maps
  * (albedo variation, Sobel normal map, matte roughness map, subtle cavity AO)
  * with zero external network downloads.
  */
@@ -35,17 +53,19 @@ export function createConcretePbrMaps(
 ): ConcretePbrMaps | null {
   if (typeof document === "undefined") return null;
 
+  const cacheKey = `${quality}:${seed}`;
+  const existing = cachedMaps.get(cacheKey);
+  if (existing) return existing;
+
   const size = QUALITY_SIZE[quality];
   const rand = makePrng(seed);
 
-  // Build normalized scalar heightfield [0..1] representing concrete pores & grain
   const height = new Float32Array(size * size);
   for (let i = 0; i < height.length; i++) {
     height[i] = 0.56 + (rand() - 0.5) * 0.14;
   }
 
-  // Add subtle trowel streaks (horizontal mineral bands)
-  const streakCount = quality === "high" ? 90 : 45;
+  const streakCount = quality === "high" ? 90 : quality === "medium" ? 45 : 22;
   for (let s = 0; s < streakCount; s++) {
     const sy = Math.floor(rand() * size);
     const amp = (rand() - 0.5) * 0.12;
@@ -58,8 +78,7 @@ export function createConcretePbrMaps(
     }
   }
 
-  // Carve realistic concrete air-pocket micro-pores
-  const poreCount = Math.floor(size * (quality === "high" ? 6.5 : 4.2));
+  const poreCount = Math.floor(size * (quality === "high" ? 6.5 : quality === "medium" ? 4.2 : 2.5));
   for (let p = 0; p < poreCount; p++) {
     const cx = Math.floor(rand() * size);
     const cy = Math.floor(rand() * size);
@@ -77,7 +96,6 @@ export function createConcretePbrMaps(
     }
   }
 
-  // Helper to create canvas + ImageData
   const mkCanvas = () => {
     const c = document.createElement("canvas");
     c.width = size;
@@ -99,14 +117,12 @@ export function createConcretePbrMaps(
       const idx = (y * size + x) * 4;
       const h = height[y * size + x];
 
-      // 1. Base color variation multiplier (neutral bright white-grey so material.color tints cleanly)
       const shade = Math.round(212 + (h - 0.5) * 76);
       colorBuf.img.data[idx] = shade;
       colorBuf.img.data[idx + 1] = shade;
       colorBuf.img.data[idx + 2] = Math.max(0, shade - 3);
       colorBuf.img.data[idx + 3] = 255;
 
-      // 2. Sobel normal map (tangent-space)
       const tl = at(x - 1, y - 1);
       const t = at(x, y - 1);
       const tr = at(x + 1, y - 1);
@@ -127,14 +143,12 @@ export function createConcretePbrMaps(
       normBuf.img.data[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
       normBuf.img.data[idx + 3] = 255;
 
-      // 3. Roughness map: matte concrete (0.78–0.96 -> 199–245), pores rougher
       const rough = Math.round(Math.min(248, Math.max(194, 242 - (h - 0.35) * 65)));
       roughBuf.img.data[idx] = rough;
       roughBuf.img.data[idx + 1] = rough;
       roughBuf.img.data[idx + 2] = rough;
       roughBuf.img.data[idx + 3] = 255;
 
-      // 4. Ambient occlusion: darken inside pores
       const ao = Math.round(Math.min(255, Math.max(155, 175 + h * 115)));
       aoBuf.img.data[idx] = ao;
       aoBuf.img.data[idx + 1] = ao;
@@ -153,7 +167,7 @@ export function createConcretePbrMaps(
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(2, 2);
-    tex.anisotropy = quality === "high" ? 4 : 2;
+    tex.anisotropy = quality === "high" ? 4 : 1;
     if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
     tex.needsUpdate = true;
     return tex;
@@ -164,16 +178,15 @@ export function createConcretePbrMaps(
   const roughnessMap = configure(roughBuf.c, false);
   const aoMap = configure(aoBuf.c, false);
 
-  return {
+  const bundle: ConcretePbrMaps = {
     colorMap,
     normalMap,
     roughnessMap,
     aoMap,
-    dispose: () => {
-      colorMap.dispose();
-      normalMap.dispose();
-      roughnessMap.dispose();
-      aoMap.dispose();
-    },
+    // Cached globally across model switches; dispose is no-op to prevent tearing down shared GPU textures
+    dispose: () => {},
   };
+
+  cachedMaps.set(cacheKey, bundle);
+  return bundle;
 }

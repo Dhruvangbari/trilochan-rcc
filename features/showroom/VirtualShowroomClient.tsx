@@ -41,7 +41,7 @@ import {
 import { buildProductEnquiryMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { cn } from "@/lib/utils/cn";
 import type { Product3DAsset } from "@/types/database";
-import type { GraphicsQuality } from "./pbr-textures";
+import type { GraphicsQualitySetting } from "./pbr-textures";
 import { ShowroomComparePanel } from "./ShowroomComparePanel";
 import {
   SHOWROOM_ENVIRONMENTS,
@@ -96,7 +96,7 @@ export function VirtualShowroomClient({
   const { locale } = useLanguage();
   const { showToast } = useToast();
   const { addItem, openDrawer } = useQuoteBag();
-  const reduced = useReducedMotionSafe();
+  useReducedMotionSafe();
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const captureFnRef = useRef<(() => string | null) | null>(null);
@@ -129,10 +129,11 @@ export function VirtualShowroomClient({
 
   const [mode, setMode] = useState<InspectionMode>("realistic");
   const [environment, setEnvironment] = useState<ShowroomEnvironment>("white-studio");
-  const [quality, setQuality] = useState<GraphicsQuality>("medium");
+  const [quality, setQuality] = useState<GraphicsQualitySetting>("auto");
   const [unit, setUnit] = useState<DimensionUnit>("cm");
   const [preset, setPreset] = useState<CameraPreset>("isometric");
-  const [autoRotate, setAutoRotate] = useState(!reduced);
+  // Default to static on-demand rendering so mobile GPUs stay cool & instant
+  const [autoRotate, setAutoRotate] = useState(false);
   const [resetTick, setResetTick] = useState(0);
   const [zoomStep, setZoomStep] = useState({ n: 0, delta: 1 });
 
@@ -368,12 +369,12 @@ export function VirtualShowroomClient({
       </div>
 
       {/* Mode Selector Bar */}
-      <div
-        role="tablist"
-        aria-label="3D Inspection Modes"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface p-2.5"
-      >
-        <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface p-2.5">
+        <div
+          role="tablist"
+          aria-label="3D Inspection Modes"
+          className="flex flex-wrap gap-1.5"
+        >
           {[
             { id: "realistic" as const, label: "Realistic", icon: Box },
             { id: "measurements" as const, label: "Measurements", icon: Ruler },
@@ -485,9 +486,10 @@ export function VirtualShowroomClient({
                 <select
                   id="quality-select"
                   value={quality}
-                  onChange={(e) => setQuality(e.target.value as GraphicsQuality)}
+                  onChange={(e) => setQuality(e.target.value as GraphicsQualitySetting)}
                   className="min-h-7 rounded-sm border border-border-strong bg-canvas px-1.5 text-[11px] font-medium text-ink"
                 >
+                  <option value="auto">Auto Quality</option>
                   <option value="low">Low GPU</option>
                   <option value="medium">Balanced</option>
                   <option value="high">High PBR</option>
@@ -683,7 +685,7 @@ export function VirtualShowroomClient({
           </div>
 
           {/* Right Product Info, Variants, Measurements & Actions Panel (4 cols) */}
-          <aside className="flex flex-col gap-4 rounded-sm border border-border bg-surface p-4 lg:col-span-4">
+          <aside className="flex flex-col gap-4 rounded-sm border border-border bg-surface p-4 pb-20 lg:col-span-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-accent-accessible">
                 {item.categoryName}
